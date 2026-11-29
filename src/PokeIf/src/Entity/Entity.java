@@ -1,8 +1,9 @@
 package Entity;
 
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
-public class Entity { //superclasse ou classe pai de todas as entidades, todos os personagens vão partir dessa
+public class Entity {//superclasse ou classe pai de todas as entidades, todos os personagens vão partir dessa
 	
 	public int worldX, worldY;
 	public int speed;
@@ -12,4 +13,9 @@ public class Entity { //superclasse ou classe pai de todas as entidades, todos o
 	
 	public int spriteCounter = 0;
 	public int spriteNum = 1;
+	
+	// --- VARIÁVEIS DE COLISÃO ---
+	public Rectangle solidArea; 
+	public int solidAreaDefaultX, solidAreaDefaultY;
+	public boolean collisionOn = false;
 }

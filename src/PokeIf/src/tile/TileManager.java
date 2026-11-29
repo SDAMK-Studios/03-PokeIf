@@ -13,8 +13,8 @@ import Principal.PainelDeJogo;
 public class TileManager {
 	
 	PainelDeJogo pj;
-	Tile[] tile;
-	int mapTileNum[][]; //número de bloco do mapa
+	public Tile[] tile;
+	public int mapTileNum[][]; //número de bloco do mapa
 	
 	public TileManager(PainelDeJogo pj) { //criando o construtor TileManager
 		
@@ -30,24 +30,26 @@ public class TileManager {
 	public void getTileImage() {
 		try {
 			
-			tile[0] = new Tile(); // instanciando esse array de tiles e adicionando cada bloco em seu respectivo array
+			tile[0] = new Tile(); // Grama (Passável)
 			tile[0].image = ImageIO.read(getClass().getResourceAsStream("/tiles/grama.png"));
 			
-			tile[1] = new Tile(); 
+			tile[1] = new Tile(); // Pedra (Passável)
 			tile[1].image = ImageIO.read(getClass().getResourceAsStream("/tiles/pedra.png"));
 			
-			tile[2] = new Tile(); 
+			tile[2] = new Tile(); // Água (SÓLIDA)
 			tile[2].image = ImageIO.read(getClass().getResourceAsStream("/tiles/água.png"));
+			tile[2].colision = true; 
 			
-			tile[3] = new Tile(); 
+			tile[3] = new Tile(); // Parede (SÓLIDA)
 			tile[3].image = ImageIO.read(getClass().getResourceAsStream("/tiles/parede.png"));
+			tile[3].colision = true; 
 			
-			tile[4] = new Tile(); 
+			tile[4] = new Tile(); // Árvore (SÓLIDA)
 			tile[4].image = ImageIO.read(getClass().getResourceAsStream("/tiles/arvore.png"));
+			tile[4].colision = true; 
 			
-			tile[5] = new Tile(); 
+			tile[5] = new Tile(); // Areia (Passável)
 			tile[5].image = ImageIO.read(getClass().getResourceAsStream("/tiles/areia.png"));
-			
 			
 		}catch(IOException e) {
 			e.printStackTrace();
