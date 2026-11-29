@@ -33,6 +33,7 @@ public class PainelDeJogo extends JPanel implements Runnable{ //implementando o 
 	int FPS = 60; //definindo o FPS como 60
 	
 	TileManager tileM = new TileManager(this); //instanciando o TileManager para o painel de jogo
+	public CollisionChecker cChecker = new CollisionChecker(this); // instanciando o verificador de colisão para o painel 
 	KeyHandler KeyH = new KeyHandler();
 	Thread gameThread; //Ele mantem o seu programa aberto até eu fechar, muito útil para jogos 2d para rodar os 
 	public Player player = new Player(this, KeyH); //instanciando a classe que criamos
