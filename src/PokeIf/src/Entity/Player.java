@@ -1,5 +1,6 @@
 package Entity;
 
+import java.awt.Rectangle; 
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -27,6 +28,16 @@ public class Player extends Entity {
 		screenY = pj.screenHeight/2 - (pj.tileSize/2);
 		
 		setDefaultValues();
+		
+		// DEFININDO A HITBOX DO PLAYER
+				solidArea = new Rectangle();
+				solidArea.x = 8;
+				solidArea.y = 16;
+				solidAreaDefaultX = solidArea.x;
+				solidAreaDefaultY = solidArea.y;
+				solidArea.width = 32;
+				solidArea.height = 32;
+				
 		getPlayerImage();
 		
 	}
@@ -56,29 +67,41 @@ public class Player extends Entity {
 		}
 	}
 	
-	public void update() {
-		// Esse if só vai aumentar e acionar o contador depois que eu pressionar alguma tecla (fazendo o movimento)
+public void update() {
+		
 		if(KeyH.upPressed == true || KeyH.downPressed == true || 
 				KeyH.leftPressed == true || KeyH.rightPressed == true) {
 			
 			if(KeyH.upPressed == true) {
-				direction = "up"; //se pressionar para cima(w), a direção é pra cima
-				worldY -= speed; //para a posição ser alterada e causar a impressão que o player tá se movendo
+				direction = "up";
 			}
 			else if(KeyH.downPressed == true) {
 				direction = "down";
-				worldY += speed;
 			}
 			else if(KeyH.leftPressed == true) {
 				direction = "left";
-				worldX -= speed;
 			}
-			
 			else if(KeyH.rightPressed == true) {
 				direction = "right";
-				worldX += speed;
 			}
-			spriteCounter++; //isso varia os sprites depois do contador chegar até 12(um valor padrão, para o nosso FPS) e depois alterna o num do sprite, que lá no draw vai desenhar a imagem de acordo com a digitação das nossas teclas
+			
+			// 1. ZERA A COLISÃO ANTES DE CHECAR
+			collisionOn = false;
+			
+			// 2. PEDE PARA O VERIFICADOR DE COLISÃO ANALISAR O MAPA
+			pj.cChecker.checkTile(this);
+			
+			// 3. SE NÃO HOUVER COLISÃO, O PLAYER ANDA
+			if(collisionOn == false) {
+				switch(direction) {
+				case "up": worldY -= speed; break;
+				case "down": worldY += speed; break;
+				case "left": worldX -= speed; break;
+				case "right": worldX += speed; break;
+				}
+			}
+			
+			spriteCounter++; 
 			if(spriteCounter > 12) {
 				if(spriteNum == 1) {
 					spriteNum = 2;
@@ -88,8 +111,6 @@ public class Player extends Entity {
 				}
 				spriteCounter = 0;
 			}
-		
-		
 		}
 	}
 	public void draw(Graphics2D g2) {
