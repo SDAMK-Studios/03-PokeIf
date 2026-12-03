@@ -6,15 +6,11 @@ A narrativa acompanha um estudante (o protagonista) que chega ao campus para ass
 
 Inspirado em mecânicas clássicas e trazendo elementos visuais do *Pokémon GO* (presente inclusive na identidade visual e na logo), o **pokeIF** conta ainda com uma funcionalidade utilitária integrada: uma **agenda de contatos**.
 
----
-
 ## 🎯 Objetivos
 
 * **Acessibilidade:** Desenvolver um jogo interativo, leve, de baixo tamanho e 100% jogável de forma offline, garantindo compatibilidade com a maioria dos dispositivos.
 * **Aplicação Prática de POO:** Demonstrar a importância real dos conceitos da disciplina de Programação Orientada a Objetos na formação de desenvolvedores de software, especialmente voltada para a criação de games e sistemas de gestão.
 * **Representatividade Acadêmica:** Homenagear o ecossistema do IFCE Campus Maranguape de forma lúdica e descontraída.
-
----
 
 ## 🛠 Tecnologias Utilizadas
 
@@ -23,8 +19,6 @@ Inspirado em mecânicas clássicas e trazendo elementos visuais do *Pokémon GO*
 * **Java / JavaFX:** Linguagem principal e biblioteca gráfica para construção do ambiente 2D e das interfaces.
 * **MySQL:** Banco de dados relacional planejado para persistência de dados (como informações do jogador e a agenda de contatos).
 * **Git & GitHub:** Controle de versão e organização em equipe.
-
----
 
 ## 🚀 Como Executar o Projeto
 
@@ -35,50 +29,177 @@ De acordo com o planejamento de implantação do projeto:
 3. Execute o arquivo do jogo.
 4. **Pronto para uso!** Não é necessária nenhuma conexão com a internet.
 
----
-
 ## 📸 Capturas de Tela e Mídias
 
-* **Logo do Jogo:** Guardada no caminho `resources/images/logo_pokeif.png`
-
----
+ **Logo do Jogo:** Guardada no caminho `resources/images/logo_pokeif.png`
 
 ## 📁 Estrutura do Diretório
 
 A organização do repositório segue uma estrutura padronizada para separar código-fonte, recursos visuais, documentação técnica e materiais de suporte:
 
 ```text
-PokeIf/
-├── database/              # Modelagem e scripts de Banco de Dados
-│   ├── DER/               # Diagrama Entidade-Relacionamento (Modelo Conceitual)
-│   ├── DL/                # Diagrama Lógico (Modelo Lógico)
-│   └── scripts/           # Scripts SQL (Criação de tabelas e inserção de dados)
-│   └── README.md           # Documentação principal do repositório
+03-PokeIf
+├── database/
+│   ├── DER/
+│   ├── DL/
+│   ├── scripts/
+│   └── README.md
 │
-├── docs/                  # Documentação técnica e visual do sistema
-│   ├── diagrams/          # Diagramas explicativos do fluxo do jogo
-│   ├── presentations/     # Apresentações e slides do projeto
-│   ├── ui-ux/             # Protótipos e design da interface do usuário
-│   │   ├── mockups/       # Designs de alta fidelidade das telas
-│   │   ├── prototypes/    # Protótipos interativos
-│   │   └── wireframes/    # Esboços e estruturas de tela
-│   ├── uml/               # Diagramas UML (Classes, Casos de Uso, Sequência, etc.)
-│   └── README.md          # Documentação principal do repositório
+├── docs/
+│   ├── diagrams/
+│   ├── presentations/
+│   ├── ui-ux/
+│       ├── mockups/
+│           └── README.md
+│       ├── prototypes/
+│           └── README.md
+│       └── wireframes/
+│           └── README.md
 │
-├── resources/             # Recursos estáticos e visuais da interface
-│   ├── icons/             # Ícones utilizados na UI
-│   ├── images/            # Imagens, logos e fotos da equipe
+│   ├── uml/
+│   └── README.md
+│
+├── resources/
+│   ├── icons/
+│   ├── images/
+│       ├── logo-PokeIf/
+│       ├── .gitkeep
+│       └── logo_SDAMK_STUDIOS.png
 │   ├── sprites/
-│   └── README.md          # Documentação principal do repositório
+│       ├── sprites-mapa/
+│           ├── corredor/
+│               └── Map003.png
+│           ├── entrada/
+│               ├── .gitkeep
+│               └── Map001.png
+│           ├── laboratorio/
+│               └── Map004.png
+│           └── recepcao/
+│               ├── .gitkeep
+│               └── Map002.png
+│       ├── sprites-personagens/
+│           ├── igorpainp3/
+│               ├── 360/
+│                   ├── sprite-1-1.png
+│                   ├── sprite-1-2.png
+│                   ├── sprite-1-3.png
+│                   └── sprite-1-4.png
+│               ├── andando/
+│                   ├── sprite-2-1.png
+│                   ├── sprite-2-2.png
+│                   ├── sprite-2-3.png
+│                   └── sprite-2-4.png
+│               └── parado/
+│                   └── sprite-1-1.png
+│           ├── matheusesp1/
+│               ├── 360/
+│                   ├── sprite-1-1.png
+│                   ├── sprite-1-2.png
+│                   ├── sprite-1-3.png
+│                   └── sprite-1-4.png
+│               └── andando/
+│                   ├── sprite-2-1.png
+│                   ├── sprite-2-2.png
+│                   ├── sprite-2-3.png
+│                   └── sprite-2-4.png
+│           ├── protagonista-felipe/
+│               ├── 360/
+│                   ├── sprite-1-1.png
+│                   ├── sprite-1-2.png
+│                   ├── sprite-1-3.png
+│                   └── sprite-1-4.png
+│               └── andando/
+│                   ├── sprite-2-1.png
+│                   ├── sprite-2-2.png
+│                   ├── sprite-2-3.png
+│                   └── sprite-2-4.png
+│           ├── rogerp4/
+│               ├── 360/
+│                   ├── sprite-1-1.png
+│                   ├── sprite-1-2.png
+│                   ├── sprite-1-3.png
+│                   └── sprite-1-4.png
+│               ├── andando/
+│                   ├── sprite-2-1.png
+│                   ├── sprite-2-2.png
+│                   ├── sprite-2-3.png
+│                   └── sprite-2-4.png
+│               └── parada/
+│                   └── sprite-1-1.png
+│           ├── thomasp2/
+│               ├── 360/
+│                   ├── sprite-1-1.png
+│                   ├── sprite-1-2.png
+│                   ├── sprite-1-3.png
+│                   └── sprite-1-4.png
+│               └── andando/
+│                   ├── sprite-2-1.png
+│                   ├── sprite-2-2.png
+│                   ├── sprite-2-3.png
+│                   └── sprite-2-4.png
+│           ├── sprit_Roger-removebg-preview.png
+│           ├── sprit_Matheus-removebg-preview.png
+│           ├── sprit_Paim-removebg-preview.png
+│           ├── sprit_Thomaz-removebg-preview.png
+│           └── sprit_protagonista-removebg-preview.png
+│   ├── README.md
 │
-├── src/                   # Código-fonte da aplicação em Java / JavaFX
+├── scr/
 │   ├── PokeIf/
+│       ├── .metadata/
+│           ├── .plugins/
+│           ├── .lock
+│           ├── .lock_info
+│           └── version.ini
+│       ├── .settings/
+│           ├── org.eclipse.core.resources.prefs
+│           └── org.eclipse.jdt.core.prefs
+│       ├── res/
+│           ├── maps/
+│               ├── ifce.txt
+│               ├── map01.txt
+│           ├── player/
+│               ├── sprite andando-baixo.png
+│               ├── sprite andando-cima.png
+│               ├── sprite andando-direita.png
+│               ├── sprite andando-esquerda.png
+│               ├── sprite parado-baixo.png
+│               ├── sprite parado-cima.png
+│               ├── sprite parado-direita.png
+│               └── sprite parado-esquerda.png
+│           └── tiles/
+│               ├── areia.png
+│               ├── arvore.png
+│               ├── grama.png
+│               ├── parede.png
+│               ├── pedra.png
+│               └── água.png
+│       ├── src/
+│           ├── Entity/
+│               ├── Entity.java
+│               ├── Player.java
+│           ├── Principal/
+│               ├── KeyHandler.java
+│               ├── PainelDeJogo.java
+│               ├── Principal.java
+│           ├── tile/
+│               ├── Tile.java
+│               ├── TileManager.java
+│       ├── .classpath
+│       ├── .gitignore
+│       ├── .project
+│   ├── .gitignore
+│   ├── .project
+│   ├── README.md
 │
-├── support/               # Materiais complementares e de apoio
-│   ├── documents/         # Documentos de apoio e especificações
-│   ├── references/        # Referências bibliográficas e links úteis
-│   ├── tutorials/         # Guias e tutoriais de utilização e execução
-│   └── videos/            # Recursos audiovisuais usados no desenvolvimento
-├── .gitignore             # Arquivos e pastas ignorados pelo Git
-├── LICENSE                # Licença de uso do projeto (MIT License)
-├── README.md              # Documentação principal do repositório
+├── support/
+│   ├── documents
+│   ├── references
+│   ├── tutorials
+│   ├── videos
+│       ├── README.md
+│   ├── README.md
+│
+├── .gitignore
+├── LICENSE
+├── README.md
