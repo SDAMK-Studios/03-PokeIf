@@ -32,24 +32,28 @@ public class TileManager {
 			
 			tile[0] = new Tile(); // instanciando esse array de tiles e adicionando cada bloco em seu respectivo array
 			tile[0].image = ImageIO.read(getClass().getResourceAsStream("/tiles/grama.png"));
-			
+			// já que o padrão o está em false, não preciso adicionar nada aqui
 			tile[1] = new Tile(); 
 			tile[1].image = ImageIO.read(getClass().getResourceAsStream("/tiles/pedra.png"));
 			
 			tile[2] = new Tile(); 
 			tile[2].image = ImageIO.read(getClass().getResourceAsStream("/tiles/água.png"));
+			tile[2].colision = true; // adicionando o true para os blocos sólidos(que tem colisão)
 			
 			tile[3] = new Tile(); 
 			tile[3].image = ImageIO.read(getClass().getResourceAsStream("/tiles/parede.png"));
+			tile[3].colision = true;
 			
 			tile[4] = new Tile(); 
 			tile[4].image = ImageIO.read(getClass().getResourceAsStream("/tiles/arvore.png"));
+			tile[4].colision = true;
 			
 			tile[5] = new Tile(); 
 			tile[5].image = ImageIO.read(getClass().getResourceAsStream("/tiles/areia.png"));
 			
 			tile[6] = new Tile(); 
 			tile[6].image = ImageIO.read(getClass().getResourceAsStream("/tiles/teto refeitorio.png"));
+			tile[6].colision = true;
 			
 			
 		}catch(IOException e) {

@@ -2,6 +2,7 @@ package Entity;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 
@@ -26,6 +27,11 @@ public class Player extends Entity {
 		screenX = pj.screenWidth/2 - (pj.tileSize/2); // faz o jogador nascer exatamente no centro da tela
 		screenY = pj.screenHeight/2 - (pj.tileSize/2);
 		
+		solidArea = new Rectangle(); // x, y, width, height
+		solidArea.x = 8; //pequena área de colisão dentro do nosso personagem
+		solidArea.y = 16;
+		solidArea.width = 32;
+		solidArea.height = 32;
 		setDefaultValues();
 		getPlayerImage();
 		
