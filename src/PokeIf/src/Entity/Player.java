@@ -69,20 +69,35 @@ public class Player extends Entity {
 			
 			if(KeyH.upPressed == true) {
 				direction = "up"; //se pressionar para cima(w), a direção é pra cima
-				worldY -= speed; //para a posição ser alterada e causar a impressão que o player tá se movendo
+				
 			}
 			else if(KeyH.downPressed == true) {
 				direction = "down";
-				worldY += speed;
+				
 			}
 			else if(KeyH.leftPressed == true) {
 				direction = "left";
-				worldX -= speed;
+				
 			}
 			
 			else if(KeyH.rightPressed == true) {
 				direction = "right";
-				worldX += speed;
+				
+			}
+
+			// VERIFICANDO TILE DE COLISÃO
+			collisionOn = false;
+			pj.cChecker.checkTile(this);
+			
+			// SE A COLISÃO FOR FALSA O JOGADOR SE MOVE (ou seja, só pode se mover se o bloco não for sólido)
+			if(collisionOn == false) {
+				
+				switch(direction) {
+				case "up": worldY -= speed; break;//para a posição ser alterada e causar a impressão que o player tá se movendo
+				case "down": worldY += speed; break;	
+				case "left": worldX -= speed; break;
+				case "right": worldX += speed; break;
+				}
 			}
 			spriteCounter++; //isso varia os sprites depois do contador chegar até 12(um valor padrão, para o nosso FPS) e depois alterna o num do sprite, que lá no draw vai desenhar a imagem de acordo com a digitação das nossas teclas
 			if(spriteCounter > 12) {

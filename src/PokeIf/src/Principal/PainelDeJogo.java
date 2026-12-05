@@ -35,6 +35,8 @@ public class PainelDeJogo extends JPanel implements Runnable{ //implementando o 
 	TileManager tileM = new TileManager(this); //instanciando o TileManager para o painel de jogo
 	KeyHandler KeyH = new KeyHandler();
 	Thread gameThread; //Ele mantem o seu programa aberto até eu fechar, muito útil para jogos 2d para rodar os 
+	
+	public CollisionChecker cChecker = new CollisionChecker(this);
 	public Player player = new Player(this, KeyH); //instanciando a classe que criamos
 	
 	

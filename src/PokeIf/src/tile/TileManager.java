@@ -13,8 +13,8 @@ import Principal.PainelDeJogo;
 public class TileManager {
 	
 	PainelDeJogo pj;
-	Tile[] tile;
-	int mapTileNum[][]; //número de bloco do mapa
+	public Tile[] tile;
+	public int mapTileNum[][]; //número de bloco do mapa
 	
 	public TileManager(PainelDeJogo pj) { //criando o construtor TileManager
 		
@@ -38,22 +38,18 @@ public class TileManager {
 			
 			tile[2] = new Tile(); 
 			tile[2].image = ImageIO.read(getClass().getResourceAsStream("/tiles/água.png"));
-			tile[2].colision = true; // adicionando o true para os blocos sólidos(que tem colisão)
+			tile[2].collision = true; // adicionando o true para os blocos sólidos(que tem colisão)
 			
 			tile[3] = new Tile(); 
 			tile[3].image = ImageIO.read(getClass().getResourceAsStream("/tiles/parede.png"));
-			tile[3].colision = true;
+			tile[3].collision = true;
 			
 			tile[4] = new Tile(); 
 			tile[4].image = ImageIO.read(getClass().getResourceAsStream("/tiles/arvore.png"));
-			tile[4].colision = true;
+			tile[4].collision = true;
 			
 			tile[5] = new Tile(); 
 			tile[5].image = ImageIO.read(getClass().getResourceAsStream("/tiles/areia.png"));
-			
-			tile[6] = new Tile(); 
-			tile[6].image = ImageIO.read(getClass().getResourceAsStream("/tiles/teto refeitorio.png"));
-			tile[6].colision = true;
 			
 			
 		}catch(IOException e) {
