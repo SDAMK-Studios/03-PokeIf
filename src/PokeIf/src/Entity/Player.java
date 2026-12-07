@@ -36,12 +36,13 @@ public class Player extends Entity {
 		getPlayerImage();
 		
 	}
-	public void setDefaultValues() { //Vamos transferir as coisas que fazemos no painel de jogo para essa nova classe, por motivos de organização
-		
-		worldX = pj.tileSize * 23; //posição do jogador no mapa, 24 é a linha que eu quero spawnar no jogo
-		worldY = pj.tileSize * 21;
-		speed = 4;
-		direction = "down"; //definindo a direção como baixo(qualquer uma daria certo)
+	public void setDefaultValues() {
+
+	    worldX = 740;
+	    worldY = 840;
+
+	    speed = 4;
+	    direction = "down";
 	}
 	public void getPlayerImage() {
 		
@@ -62,57 +63,62 @@ public class Player extends Entity {
 		}
 	}
 	
-	public void update() {
-		// Esse if só vai aumentar e acionar o contador depois que eu pressionar alguma tecla (fazendo o movimento)
-		if(KeyH.upPressed == true || KeyH.downPressed == true || 
-				KeyH.leftPressed == true || KeyH.rightPressed == true) {
-			
-			if(KeyH.upPressed == true) {
-				direction = "up"; //se pressionar para cima(w), a direção é pra cima
-				
-			}
-			else if(KeyH.downPressed == true) {
-				direction = "down";
-				
-			}
-			else if(KeyH.leftPressed == true) {
-				direction = "left";
-				
-			}
-			
-			else if(KeyH.rightPressed == true) {
-				direction = "right";
-				
-			}
 
-			// VERIFICANDO TILE DE COLISÃO
-			collisionOn = false;
-			pj.cChecker.checkTile(this);
-			
-			// SE A COLISÃO FOR FALSA O JOGADOR SE MOVE (ou seja, só pode se mover se o bloco não for sólido)
-			if(collisionOn == false) {
-				
-				switch(direction) {
-				case "up": worldY -= speed; break;//para a posição ser alterada e causar a impressão que o player tá se movendo
-				case "down": worldY += speed; break;	
-				case "left": worldX -= speed; break;
-				case "right": worldX += speed; break;
-				}
-			}
-			spriteCounter++; //isso varia os sprites depois do contador chegar até 12(um valor padrão, para o nosso FPS) e depois alterna o num do sprite, que lá no draw vai desenhar a imagem de acordo com a digitação das nossas teclas
-			if(spriteCounter > 12) {
-				if(spriteNum == 1) {
-					spriteNum = 2;
-				}
-				else if(spriteNum == 2) {
-					spriteNum = 1;
-				}
-				spriteCounter = 0;
-			}
-		
-		
-		}
-	}
+public void update() {
+
+    if (KeyH.upPressed || KeyH.downPressed ||
+        KeyH.leftPressed || KeyH.rightPressed) {
+
+        if (KeyH.upPressed) {
+            direction = "up";
+        }
+        else if (KeyH.downPressed) {
+            direction = "down";
+        }
+        else if (KeyH.leftPressed) {
+            direction = "left";
+        }
+        else if (KeyH.rightPressed) {
+            direction = "right";
+        }
+
+        // Verifica colisão
+        collisionOn = false;
+        pj.cChecker.checkTile(this);
+
+        // Movimento somente se não houver colisão
+        if (!collisionOn) {
+
+            switch(direction) {
+
+                case "up":
+                    worldY -= speed;
+                    break;
+
+                case "down":
+                    worldY += speed;
+                    break;
+
+                case "left":
+                    worldX -= speed;
+                    break;
+
+                case "right":
+                    worldX += speed;
+                    break;
+            }
+        }
+
+        // Animação
+        spriteCounter++;
+
+        if (spriteCounter > 12) {
+            spriteNum = (spriteNum == 1) ? 2 : 1;
+            spriteCounter = 0;
+        }
+    }
+}
+
 	public void draw(Graphics2D g2) {
 		
 		//g2.setColor(Color.white); //definindo a cor como branca, agora não usaremos mais isso
@@ -154,6 +160,25 @@ public class Player extends Entity {
 			}
 			break;
 		}
-		g2.drawImage(image, screenX, screenY, pj.tileSize, pj.tileSize, null); //definindo imagem, posição e tamanho
+		// Tamanho visual do Felipe
+		int playerSize = 60;
+
+		// Posição em relação à câmera
+		int drawX = worldX - pj.tileM.cameraX;
+		int drawY = worldY - pj.tileM.cameraY;
+
+		// Centralizar e manter os pés alinhados
+		drawX -= (playerSize - pj.tileSize) / 2;
+		drawY -= playerSize - pj.tileSize;
+
+		// Desenhar personagem
+		g2.drawImage(
+		    image,
+		    drawX,
+		    drawY,
+		    playerSize,
+		    playerSize,
+		    null
+		);
 	}
 }

@@ -1,116 +1,274 @@
+
 package Principal;
 
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 
 import javax.swing.JPanel;
 
 import Entity.Player;
 import tile.TileManager;
 
-public class PainelDeJogo extends JPanel implements Runnable{ //implementando o Runnable para rodar o Thread
-	
-	// CONFIGURAÇÃO DA TELA
-	final int originalTileSize = 16; // 16x16 formato "original" dos blocos de mapa e dos NPCs do jogo
-	final int scale = 3; // escala
-	
-	public final int tileSize = originalTileSize * scale; // 48x48 formato "real" dos blocos de mapa e dos NPCs do jogo deixei público para conseguir usar ele na outra classe
-	public final int maxScreenCol = 16; //Coluna Máxima da tela final(blocos na horizontal)
-	public final int maxScreenRow = 12; //Linha Máxima da tela final (blocos na vertical) - ficando em uma proporção 16/12 -> 4/
-	public final int screenWidth = tileSize * maxScreenCol; //A largura da tela terá o tamanho do bloco vezes as colunas da tela máxima ou seja 768 pixels
-	public final int screenHeight = tileSize * maxScreenRow; //O tamanho da tela terá o tamanhi do bloco vezes as linhas da tela máxima ou seja 576 pixel
-	// ou seja a tela terá o tamanho 768 x 576 por enquanto
-	
-	//CONFIGURAÇÕES DO MUNDO
-	public final int maxWorldCol = 50;
-	public final int maxWorldRow = 50;
-	public final int worldWidth = tileSize * maxWorldCol;
-	public final int worldHeight = tileSize * maxWorldRow;
-	
-	//FPS
-	int FPS = 60; //definindo o FPS como 60
-	
-	TileManager tileM = new TileManager(this); //instanciando o TileManager para o painel de jogo
-	KeyHandler KeyH = new KeyHandler();
-	Thread gameThread; //Ele mantem o seu programa aberto até eu fechar, muito útil para jogos 2d para rodar os 
-	
-	public CollisionChecker cChecker = new CollisionChecker(this);
-	public Player player = new Player(this, KeyH); //instanciando a classe que criamos
-	
-	
-	public PainelDeJogo() {
-		
-		this.setPreferredSize(new Dimension(screenWidth, screenHeight)); //Definindo a dimensão da tela com as variáveis criadas anteriormente
-		this.setBackground(Color.black); //Definindo a cor de fundo como preta
-		this.setDoubleBuffered(true); //Isso serve para uma melhor renderização
-		this.addKeyListener(KeyH); //Para o painel de jogo começar a reconhecer a entrada de teclas
-		this.setFocusable(true); // Faz que esse Painel de jogo seja focado em receber entradas de dados
-		
-	}
-	
-	public void startGameThread() {
-		
-		gameThread = new Thread(this);
-		gameThread.start();
-	}
-	
-	@Override //foi gerado automaticamente junto com o void run(quando cliquei na lâmpada)
-	public void run() { // Quando executamos o gameThread.start ele automaticamente chama o método run 
-		
-		//MÉTODO delta
-		double drawInterval = 1000000000/FPS; // intervalo de desenho de 1bilhão de nanosegundos( = 1 segundo), dividido por 60(FPS), ou sea a cada 0.016s é desenhado na tela
-		double delta = 0; 
-		long lastTime = System.nanoTime(); // tempo anterior
-		long currentTime;
-		long timer = 0;
-		int drawCount = 0;
-		while(gameThread != null) { //enquanto a Thread existir ele vai executar esse while
+public class PainelDeJogo extends JPanel implements Runnable {
+
+    // CONFIGURAÇÕES DA TELA
+
+    final int originalTileSize = 16;
+    final int scale = 3;
+
+    public final int tileSize = originalTileSize * scale;
+
+    public final int maxScreenCol = 16;
+    public final int maxScreenRow = 12;
+
+    public final int screenWidth = tileSize * maxScreenCol;
+    public final int screenHeight = tileSize * maxScreenRow;
+
+    // CONFIGURAÇÕES DO MUNDO
+
+    public final int maxWorldCol = 50;
+    public final int maxWorldRow = 50;
+
+    public final int worldWidth = tileSize * maxWorldCol;
+    public final int worldHeight = tileSize * maxWorldRow;
+
+    // FPS
+
+    int FPS = 60;
+
+    // SISTEMAS DO JOGO
+
+    public TileManager tileM = new TileManager(this);
+
+    KeyHandler KeyH = new KeyHandler();
+
+    Thread gameThread;
+
+    public CollisionChecker cChecker = new CollisionChecker(this);
+
+    public Player player = new Player(this, KeyH);
+
+    // SISTEMA DE CATRACA
+
+    public Catraca catraca = new Catraca(tileM.mapScale);
+
+    public int mapaAtual = 1;
+
+    // CONSTRUTOR
+
+    public PainelDeJogo() {
+
+        this.setPreferredSize(new Dimension(screenWidth, screenHeight));
+
+        this.setBackground(Color.black);
+
+        this.setDoubleBuffered(true);
+
+        this.addKeyListener(KeyH);
+
+        this.setFocusable(true);
+
+        cChecker.loadMap001Collisions();
+    }
+
+    // INICIALIZAÇÃO DO JOGO
+
+    public void startGameThread() {
+
+        gameThread = new Thread(this);
+
+        gameThread.start();
+    }
+
+    // LOOP PRINCIPAL
+
+    @Override
+    public void run() {
+
+        double drawInterval = 1000000000.0 / FPS;
+
+        double delta = 0;
+
+        long lastTime = System.nanoTime();
+
+        long currentTime;
+
+        long timer = 0;
+
+        int drawCount = 0;
+
+        while (gameThread != null) {
+
+            currentTime = System.nanoTime();
+
+            delta += (currentTime - lastTime) / drawInterval;
+
+            timer += currentTime - lastTime;
+
+            lastTime = currentTime;
+
+            if (delta >= 1) {
+
+                update();
+
+                repaint();
+
+                delta--;
+
+                drawCount++;
+            }
+
+            if (timer >= 1000000000) {
+
+                System.out.println("FPS: " + drawCount);
+
+                drawCount = 0;
+
+                timer = 0;
+            }
+        }
+    }
+
+    // ATUALIZAÇÃO DO JOGO
+
+    public void update() {
+
+        // TROCA DE MAPAS
+
+        if (KeyH.mapToLoad != 0) {
+
+            catraca.bloquearEntrada();
+        }
+
+        switch (KeyH.mapToLoad) {
+
+            case 1:
+
+                mapaAtual = 1;
+
+                tileM.loadMap("/maps/Map001.png");
+
+                cChecker.loadMap001Collisions();
+
+                player.setDefaultValues();
+
+                break;
+
+            case 2:
+
+                mapaAtual = 2;
+
+                tileM.loadMap("/maps/Map002.png");
+
+                cChecker.loadMap002Collisions();
+
+                player.worldX = 552;
+                player.worldY = 960;
+
+                break;
+
+
+			case 3:
 			
-			//ESSE LOOP CONTERÁ:
-			//1 UPDATE: Atualizar informações como a posição do (X,Y)
-			//2 DRAW: "Desenhar" na tela com as informações atualizadas, ir trocando de sprite e atualizando o x e  y
+			    mapaAtual = 3;
 			
-			currentTime = System.nanoTime(); //verifica o tempo atual em nano segundos(mt pequeno, por isso é mais preciso) do sistema, será usando no update e no repaint, para restringir a atualização dos "desenhos"/frames, pois por ser o compuador ele atualiza milhares/milhões de vezes por segundo/minuto, impossibiitando até de ver o "retângulo" se movendo
+			    tileM.loadMap("/maps/Map003.png");
 			
-			delta += (currentTime - lastTime) / drawInterval;
-			timer += (currentTime - lastTime);
-			lastTime = currentTime;
+			    cChecker.loadMap003Collisions();
 			
-			if(delta >= 1) { //quando o delta atinge o intervalo de desenho ele faz o update o repaint e volta o delta ao valor inicial
-				update();
-				repaint(); //forma de chamar a função/método "paintComponent"
-				delta--;
-				drawCount++;
-			}
+			    // Posição inicial do Felipe
+			    player.worldX = 792;
+			    player.worldY = 320;
 			
-			if (timer >= 1000000000) { //quando o timer atingir 1 segundo (1 bilhão de nanosegundos) print o FPS, e reseta o timer e o contador
-				System.out.println("FPS:" + drawCount);
-				drawCount = 0;
-				timer = 0;
-			}
+			    break;
+
+
+
+			case 4:
 			
-		}//while
-	
-	}
-	
-	public void update() { 
-		
-		player.update(); //Chamando a função da classe player
-	
-	}
-	
-	public void paintComponent(Graphics g) { //Método padrão para desenhar coisas no JPanel
-		
-		super.paintComponent(g); //Esse super significa a classe "pai", ou seja o JPanel, sendo o painel de jogo uma subclasse de JPanel
-		
-		Graphics2D g2 = (Graphics2D)g; //Mudamos o Graphics para o Graphics2D(tem as funções que o outro)
-		
-		tileM.draw(g2); // como uma primeira camada, é desenhada os tiles primeiro, só depois o jogador, caso  contrario o jogador ficaria "dentro dos tiles", os ties sobrescreveriam o jogador
-		
-		player.draw(g2);
-		
-		g2.dispose(); //"descarta" o g2 Graphics2D, bom para economizar memória
-	}
+			    mapaAtual = 4;
+			
+			    tileM.loadMap("/maps/Map004.png");
+			
+			    cChecker.loadMap004Collisions();
+			
+			    // Posição inicial do Felipe
+			    player.worldX = 648;
+			    player.worldY = 336;
+			
+			    break;
+
+        }
+
+        KeyH.mapToLoad = 0;
+
+        // INTERAÇÃO COM A CATRACA
+
+        if (KeyH.interactPressed) {
+
+            KeyH.interactPressed = false;
+
+            if (mapaAtual == 2) {
+
+                Rectangle areaJogador = new Rectangle(
+
+                    player.worldX + player.solidArea.x,
+
+                    player.worldY + player.solidArea.y,
+
+                    player.solidArea.width,
+
+                    player.solidArea.height
+                );
+
+                if (catraca.estaProximo(areaJogador)
+                        && !catraca.isEntradaLiberada()) {
+
+                    catraca.solicitarSenha();
+
+                    // Evita movimentação involuntária
+
+                    KeyH.upPressed = false;
+                    KeyH.downPressed = false;
+                    KeyH.leftPressed = false;
+                    KeyH.rightPressed = false;
+
+                    KeyH.interactPressed = false;
+
+                    requestFocusInWindow();
+                }
+            }
+        }
+
+        // ATUALIZAÇÃO DO JOGADOR
+
+        player.update();
+
+        // ATUALIZAÇÃO DA CÂMERA
+
+        tileM.updateCamera();
+    }
+
+    // DESENHO DO JOGO
+
+    @Override
+    protected void paintComponent(Graphics g) {
+
+        super.paintComponent(g);
+
+        Graphics2D g2 = (Graphics2D) g.create();
+
+        // Desenha o mapa
+
+        tileM.draw(g2);
+
+        // Desenha Felipe
+
+        player.draw(g2);
+
+        g2.dispose();
+    }
 }
