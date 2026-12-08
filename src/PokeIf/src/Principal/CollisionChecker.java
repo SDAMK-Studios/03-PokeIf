@@ -214,10 +214,12 @@ public class CollisionChecker {
 
         addObstacle(532, 245, 44, 88);
 
-        // Paredes inferiores
-
+     // Paredes inferiores
         addObstacle(0, 528, 240, 48);
         addObstacle(336, 528, 240, 48);
+
+        // Portas de vidro
+        addObstacle(240, 528, 96, 48);
         
       }
         

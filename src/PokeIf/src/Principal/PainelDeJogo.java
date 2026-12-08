@@ -12,12 +12,15 @@ import javax.swing.JPanel;
 import Entity.Player;
 import tile.TileManager;
 
-public class PainelDeJogo extends JPanel implements Runnable {
+    public class PainelDeJogo extends JPanel implements Runnable {
 
-    // CONFIGURAÇÕES DA TELA
+    private static final long serialVersionUID = 1L;
 
     final int originalTileSize = 16;
     final int scale = 3;
+
+    // Restante do código...
+
 
     public final int tileSize = originalTileSize * scale;
 
@@ -54,6 +57,8 @@ public class PainelDeJogo extends JPanel implements Runnable {
     // SISTEMA DE CATRACA
 
     public Catraca catraca = new Catraca(tileM.mapScale);
+    
+    public TransicaoMapa transicao = new TransicaoMapa(this);
 
     public int mapaAtual = 1;
 
@@ -243,12 +248,13 @@ public class PainelDeJogo extends JPanel implements Runnable {
             }
         }
 
-        // ATUALIZAÇÃO DO JOGADOR
-
+     // Atualização do jogador
         player.update();
 
-        // ATUALIZAÇÃO DA CÂMERA
+        // Verificação de transições entre mapas
+        transicao.verificarTransicao();
 
+        // Atualização da câmera
         tileM.updateCamera();
     }
 
