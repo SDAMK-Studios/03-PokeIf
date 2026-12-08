@@ -1,6 +1,6 @@
 
 package Principal;
-
+import Entity.NPC;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
@@ -102,6 +102,50 @@ public class CollisionChecker {
 	             }
 	         }
 	     }
+	     
+
+	  // =====================================
+	  // COLISÃO COM NPCs
+	  // =====================================
+
+	  if (entity == pj.player &&
+	      (pj.mapaAtual == 2 || pj.mapaAtual == 3)) {
+
+	      for (NPC npc : pj.gerenciadorNPC.npcs) {
+
+	          // Ignorar NPCs de outros mapas
+	          if (npc.mapa != pj.mapaAtual) {
+	              continue;
+	          }
+
+	          // Ignorar o Tio da recepção
+	          if (npc == pj.tioRecepcao) {
+	              continue;
+	          }
+
+	          // Ignorar NPCs sem imagem carregada
+	          if (npc.down1 == null) {
+	              continue;
+	          }
+
+	          // Área de colisão do NPC
+	          Rectangle npcArea = new Rectangle(
+	              npc.worldX + npc.solidArea.x,
+	              npc.worldY + npc.solidArea.y,
+	              npc.solidArea.width,
+	              npc.solidArea.height
+	          );
+
+	          // Impedir Felipe de atravessar o NPC
+	          if (nextArea.intersects(npcArea)) {
+
+	              entity.collisionOn = true;
+
+	              return;
+	          }
+	      }
+	  }
+
 	
 	        
         // SISTEMA DE CATRACAS DO MAP002

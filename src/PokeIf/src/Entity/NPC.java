@@ -15,42 +15,63 @@ public class NPC extends Entity {
 
     public String nome;
     public int mapa;
+    public int npcSize = 72;
+
+    // CONSTRUTOR GENÉRICO DOS NPCs
+
+    public NPC(PainelDeJogo pj, String nome, int mapa,
+               int x, int y, String sprite) {
+
+        this.pj = pj;
+        this.nome = nome;
+        this.mapa = mapa;
+
+        worldX = x;
+        worldY = y;
+
+        direction = "down";
+        speed = 0;
+
+        // Área de colisão
+
+        solidArea = new Rectangle(8, 16, 32, 32);
+
+        carregarSprite(sprite);
+    }
+
+    // CONSTRUTOR DO TIO DA RECEPÇÃO
 
     public NPC(PainelDeJogo pj) {
 
-        this.pj = pj;
-
-        nome = "Tio da recepção";
-
-        mapa = 2;
-
-        direction = "down";
-
-        speed = 0;
-
-        // Posição atrás do balcão
-        worldX = 216;
-        worldY = 112;
-
-        // Área de colisão
-        solidArea = new Rectangle(8, 16, 32, 32);
-
-        carregarSprite();
+        this(
+            pj,
+            "Tio da recepção",
+            2,
+            216,
+            112,
+            "/NPC/tiodarecpcao/sprite-1-1.png"
+        );
     }
 
     // CARREGAR SPRITE
 
-    public void carregarSprite() {
+    public void carregarSprite(String caminho) {
 
         try {
 
             down1 = ImageIO.read(
-                getClass().getResourceAsStream(
-                    "/npc/tiodarecpcao/sprite-1-1.png"
-                )
+                getClass().getResourceAsStream(caminho)
             );
 
         } catch (IOException | IllegalArgumentException e) {
+
+            System.out.println(
+                "Erro ao carregar NPC: " + nome
+            );
+
+            System.out.println(
+                "Caminho: " + caminho
+            );
 
             e.printStackTrace();
         }
@@ -61,17 +82,20 @@ public class NPC extends Entity {
     public void draw(Graphics2D g2) {
 
         if (pj.mapaAtual != mapa || down1 == null) {
-
             return;
         }
 
-        int npcSize = 72;
+        // Posição em relação à câmera
 
         int drawX = worldX - pj.tileM.cameraX;
         int drawY = worldY - pj.tileM.cameraY;
 
+        // Centralizar o personagem
+
         drawX -= (npcSize - pj.tileSize) / 2;
         drawY -= npcSize - pj.tileSize;
+
+        // Desenhar personagem
 
         g2.drawImage(
             down1,

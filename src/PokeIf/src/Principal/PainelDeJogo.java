@@ -1,5 +1,6 @@
 
 package Principal;
+import Entity.GerenciadorNPC;
 import Entity.NPC;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -55,6 +56,9 @@ import tile.TileManager;
     public Player player = new Player(this, KeyH);
  // SISTEMA DE NPCs
     public NPC tioRecepcao = new NPC(this);
+    
+    public GerenciadorNPC gerenciadorNPC =
+    	    new GerenciadorNPC(this);
 
     // SISTEMA DE CATRACA
 
@@ -263,23 +267,25 @@ import tile.TileManager;
     // DESENHO DO JOGO
 
 
-	@Override
-	protected void paintComponent(Graphics g) {
-	
-	    super.paintComponent(g);
-	
-	    Graphics2D g2 = (Graphics2D) g.create();
-	
-	    // Desenha o mapa
-	    tileM.draw(g2);
-	
-	    // Desenha o Tio da recepção
-	    tioRecepcao.draw(g2);
-	
-	    // Desenha Felipe
-	    player.draw(g2);
-	
-	    g2.dispose();
-	}
+
+@Override
+protected void paintComponent(Graphics g) {
+
+    super.paintComponent(g);
+
+    Graphics2D g2 = (Graphics2D) g.create();
+
+    // Desenhar mapa
+    tileM.draw(g2);
+
+    // Desenhar todos os NPCs
+    gerenciadorNPC.draw(g2);
+
+    // Desenhar Felipe
+    player.draw(g2);
+
+    g2.dispose();
+}
+
 
 }
