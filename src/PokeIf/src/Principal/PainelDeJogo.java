@@ -1,6 +1,6 @@
 
 package Principal;
-
+import Entity.NPC;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -53,6 +53,8 @@ import tile.TileManager;
     public CollisionChecker cChecker = new CollisionChecker(this);
 
     public Player player = new Player(this, KeyH);
+ // SISTEMA DE NPCs
+    public NPC tioRecepcao = new NPC(this);
 
     // SISTEMA DE CATRACA
 
@@ -260,21 +262,24 @@ import tile.TileManager;
 
     // DESENHO DO JOGO
 
-    @Override
-    protected void paintComponent(Graphics g) {
 
-        super.paintComponent(g);
+	@Override
+	protected void paintComponent(Graphics g) {
+	
+	    super.paintComponent(g);
+	
+	    Graphics2D g2 = (Graphics2D) g.create();
+	
+	    // Desenha o mapa
+	    tileM.draw(g2);
+	
+	    // Desenha o Tio da recepção
+	    tioRecepcao.draw(g2);
+	
+	    // Desenha Felipe
+	    player.draw(g2);
+	
+	    g2.dispose();
+	}
 
-        Graphics2D g2 = (Graphics2D) g.create();
-
-        // Desenha o mapa
-
-        tileM.draw(g2);
-
-        // Desenha Felipe
-
-        player.draw(g2);
-
-        g2.dispose();
-    }
 }

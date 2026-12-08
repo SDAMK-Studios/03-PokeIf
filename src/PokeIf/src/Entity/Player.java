@@ -160,7 +160,7 @@ public void update() {
 			break;
 		}
 		// Tamanho visual do Felipe
-		int playerSize = 60;
+		int playerSize = 72;
 
 		// Posição em relação à câmera
 		int drawX = worldX - pj.tileM.cameraX;

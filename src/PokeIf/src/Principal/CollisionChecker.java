@@ -71,7 +71,39 @@ public class CollisionChecker {
                 return;
             }
         }
+        
 
+	     // =====================================
+	     // COLISÃO COM NPCs
+	     // =====================================
+	
+	     if (entity == pj.player && pj.tioRecepcao != null) {
+	
+	         if (pj.mapaAtual == pj.tioRecepcao.mapa) {
+	
+	             Rectangle npcArea = new Rectangle(
+	
+	                 pj.tioRecepcao.worldX
+	                     + pj.tioRecepcao.solidArea.x,
+	
+	                 pj.tioRecepcao.worldY
+	                     + pj.tioRecepcao.solidArea.y,
+	
+	                 pj.tioRecepcao.solidArea.width,
+	
+	                 pj.tioRecepcao.solidArea.height
+	             );
+	
+	             if (nextArea.intersects(npcArea)) {
+	
+	                 entity.collisionOn = true;
+	
+	                 return;
+	             }
+	         }
+	     }
+	
+	        
         // SISTEMA DE CATRACAS DO MAP002
 
         if (pj.mapaAtual == 2 && entity == pj.player) {
