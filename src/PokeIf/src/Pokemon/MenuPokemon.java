@@ -10,6 +10,7 @@ import java.util.List;
 public class MenuPokemon {
 
     public boolean ativo = false;
+    public boolean mostrarGolpes = false;
 
     private EquipePokemon equipe;
 
@@ -25,6 +26,17 @@ public class MenuPokemon {
     public void alternar() {
 
         ativo = !ativo;
+
+        mostrarGolpes = false;
+    }
+ // ALTERNAR VISUALIZAÇÃO DOS GOLPES
+
+    public void alternarGolpes() {
+
+        if (ativo) {
+
+            mostrarGolpes = !mostrarGolpes;
+        }
     }
 
     // DESENHAR MENU
@@ -33,6 +45,15 @@ public class MenuPokemon {
                      int largura, int altura) {
 
         if (!ativo) {
+            return;
+        }
+        
+     // EXIBIR TELA DE GOLPES
+
+        if (mostrarGolpes) {
+
+            desenharGolpes(g2, largura, altura);
+
             return;
         }
 
@@ -251,6 +272,179 @@ public class MenuPokemon {
             .replace("grass", "Planta")
             .replace("poison", "Veneno")
             .replace("fire", "Fogo")
-            .replace("water", "Água");
+            .replace("water", "Água")
+            .replace("normal", "Normal");
     }
+    
+
+ // DESENHAR TELA DE GOLPES
+
+ private void desenharGolpes(Graphics2D g2,
+                             int largura, int altura) {
+
+     // FUNDO
+
+     g2.setColor(new Color(28, 20, 44));
+     g2.fillRect(0, 0, largura, altura);
+
+     // POKÉMON PRINCIPAL
+
+     Pokemon p = equipe.getPokemonPrincipal();
+
+     if (p == null) {
+         return;
+     }
+
+     // TÍTULO
+
+     g2.setColor(new Color(196, 160, 255));
+     g2.setFont(new Font("Arial", Font.BOLD, 30));
+
+     g2.drawString("Golpes do Pokémon", 30, 45);
+
+     // SPRITE
+
+     g2.drawImage(
+         p.spriteFrente,
+         30, 60, 120, 120,
+         null
+     );
+
+     // NOME E NÍVEL
+
+     g2.setColor(Color.WHITE);
+     g2.setFont(new Font("Arial", Font.BOLD, 24));
+
+     g2.drawString(
+         p.nome.toUpperCase(), 170, 105
+     );
+
+     g2.setFont(new Font("Arial", Font.PLAIN, 18));
+
+     g2.drawString(
+         traduzirTipo(p.tipo) + " | Nv. " + p.nivel,
+         170, 135
+     );
+
+     // LISTA DE GOLPES
+
+     List<Golpe> golpes = p.getGolpes();
+
+     int larguraCard = (largura - 75) / 2;
+     int alturaCard = 150;
+
+     for (int i = 0; i < 4; i++) {
+
+         int coluna = i % 2;
+         int linha = i / 2;
+
+         int x = 25 + coluna * (larguraCard + 25);
+         int y = 185 + linha * 165;
+
+         // FUNDO DO CARTÃO
+
+         g2.setColor(new Color(45, 32, 65));
+
+         g2.fillRoundRect(
+             x, y,
+             larguraCard, alturaCard,
+             18, 18
+         );
+
+         // BORDA
+
+         g2.setColor(new Color(145, 101, 216));
+
+         g2.drawRoundRect(
+             x, y,
+             larguraCard, alturaCard,
+             18, 18
+         );
+
+         if (i < golpes.size()) {
+
+             Golpe golpe = golpes.get(i);
+
+             // NOME DO GOLPE
+
+             g2.setColor(Color.WHITE);
+             g2.setFont(new Font("Arial", Font.BOLD, 20));
+
+             g2.drawString(
+                 golpe.nome.toUpperCase(),
+                 x + 15, y + 30
+             );
+
+             // TIPO
+
+             g2.setFont(new Font("Arial", Font.PLAIN, 16));
+
+             g2.setColor(new Color(196, 160, 255));
+
+             g2.drawString(
+                 "Tipo: " + traduzirTipo(golpe.tipo),
+                 x + 15, y + 55
+             );
+
+             // ATRIBUTOS DO GOLPE
+
+             g2.setColor(Color.WHITE);
+
+             g2.drawString(
+                 "Categoria: " + traduzirCategoria(golpe.categoria),
+                 x + 15, y + 78
+             );
+
+             g2.drawString(
+                 "Poder: " + golpe.poder,
+                 x + 15, y + 100
+             );
+
+             g2.drawString(
+                 "Precisão: " + golpe.precisao + "%",
+                 x + 15, y + 122
+             );
+
+             g2.drawString(
+                 "PP: " + golpe.ppAtual + "/" + golpe.ppMaximo,
+                 x + 15, y + 143
+             );
+
+         } else {
+
+             g2.setColor(Color.GRAY);
+
+             g2.setFont(new Font("Arial", Font.PLAIN, 18));
+
+             g2.drawString(
+                 "Golpe vazio", x + 20, y + 80
+             );
+         }
+     }
+
+     // INSTRUÇÕES
+
+     g2.setColor(new Color(196, 160, 255));
+     g2.setFont(new Font("Arial", Font.PLAIN, 16));
+
+     g2.drawString(
+         "G - Voltar para equipe | P - Fechar",
+         30, altura - 20
+     );
+ }
+
+ // TRADUZIR CATEGORIA
+
+ private String traduzirCategoria(String categoria) {
+
+     return switch (categoria) {
+
+         case "physical" -> "Físico";
+         case "special" -> "Especial";
+         case "status" -> "Status";
+
+         default -> categoria;
+     };
+ }
+
 }

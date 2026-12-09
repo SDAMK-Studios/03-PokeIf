@@ -143,32 +143,160 @@ public class PokemonAPI {
     // TESTE DA API
 
 
+ // BUSCAR GOLPE NA POKEAPI
+
+ public static Golpe buscarGolpe(String nome)
+         throws Exception {
+
+     HttpRequest request = HttpRequest.newBuilder()
+         .uri(URI.create(
+             "https://pokeapi.co/api/v2/move/"
+             + nome.toLowerCase()
+         ))
+         .timeout(Duration.ofSeconds(20))
+         .GET()
+         .build();
+
+     HttpResponse<String> response = client.send(
+         request,
+         HttpResponse.BodyHandlers.ofString()
+     );
+
+     if (response.statusCode() != 200) {
+
+         throw new Exception(
+             "Erro ao carregar golpe: " + nome
+         );
+     }
+
+     JsonObject dados = JsonParser
+         .parseString(response.body())
+         .getAsJsonObject();
+
+     int id = dados.get("id").getAsInt();
+
+     String nomeGolpe = dados.get("name").getAsString();
+
+     String tipo = dados.getAsJsonObject("type")
+         .get("name").getAsString();
+
+     String categoria = dados
+         .getAsJsonObject("damage_class")
+         .get("name").getAsString();
+
+     int poder = dados.get("power").isJsonNull()
+         ? 0
+         : dados.get("power").getAsInt();
+
+     int precisao = dados.get("accuracy").isJsonNull()
+         ? 100
+         : dados.get("accuracy").getAsInt();
+
+     int pp = dados.get("pp").isJsonNull()
+         ? 0
+         : dados.get("pp").getAsInt();
+
+     return new Golpe(
+         id,
+         nomeGolpe,
+         tipo,
+         categoria,
+         poder,
+         precisao,
+         pp
+     );
+ }
+
+
+//CARREGAR GOLPES INICIAIS
+
+public static void carregarGolpesIniciais(Pokemon pokemon)
+      throws Exception {
+
+  String[] golpes;
+
+  switch (pokemon.nome.toLowerCase()) {
+
+      case "bulbasaur":
+
+          golpes = new String[] {
+              "tackle",
+              "growl",
+              "vine-whip",
+              "leech-seed"
+          };
+
+          break;
+
+      case "charmander":
+
+          golpes = new String[] {
+              "scratch",
+              "growl",
+              "ember",
+              "smokescreen"
+          };
+
+          break;
+
+      case "squirtle":
+
+          golpes = new String[] {
+              "tackle",
+              "tail-whip",
+              "water-gun",
+              "withdraw"
+          };
+
+          break;
+
+      default:
+
+          return;
+  }
+
+  for (String nomeGolpe : golpes) {
+
+      Golpe golpe = buscarGolpe(nomeGolpe);
+
+      pokemon.aprenderGolpe(golpe);
+  }
+}
+
+
+//TESTAR POKÉMON COM GOLPES
 
 public static void main(String[] args) {
 
-    try {
+ try {
 
-        EquipePokemon equipe = new EquipePokemon();
+     Pokemon pokemon = buscarPokemon("charmander");
 
-        Pokemon inicial = buscarPokemon("charmander");
+     carregarGolpesIniciais(pokemon);
 
-        equipe.adicionarPokemon(inicial);
+     System.out.println("Pokémon: " + pokemon.nome);
 
-        System.out.println("Pokémon inicial escolhido!");
+     System.out.println("Quantidade de golpes: "
+         + pokemon.getGolpes().size());
 
-        System.out.println("Nome: " +
-            equipe.getPokemonPrincipal().nome);
+     for (Golpe golpe : pokemon.getGolpes()) {
 
-        System.out.println("Quantidade na equipe: " +
-            equipe.getQuantidade());
+         System.out.println("====================");
+         System.out.println("ID: " + golpe.id);
+         System.out.println("Golpe: " + golpe.nome);
+         System.out.println("Tipo: " + golpe.tipo);
+         System.out.println("Categoria: " + golpe.categoria);
+         System.out.println("Poder: " + golpe.poder);
+         System.out.println("Precisão: " + golpe.precisao);
+         System.out.println("PP: " + golpe.ppAtual
+             + "/" + golpe.ppMaximo);
+     }
 
-        System.out.println("Possui Pokémon: " +
-            equipe.possuiPokemon());
+ } catch (Exception e) {
 
-    } catch (Exception e) {
-
-        e.printStackTrace();
-    }
+     e.printStackTrace();
+ }
 }
+
 
 }

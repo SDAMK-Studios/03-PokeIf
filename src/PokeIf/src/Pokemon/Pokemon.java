@@ -1,26 +1,52 @@
 
 package Pokemon;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.awt.image.BufferedImage;
 
 public class Pokemon {
+
+    // INFORMAÇÕES PRINCIPAIS
 
     public int id;
     public String nome;
     public String tipo;
 
+    // SISTEMA DE NÍVEL E EXPERIÊNCIA
+
     public int nivel = 5;
     public int experiencia = 0;
 
+    public static final int NIVEL_MAXIMO = 100;
+
+    // ATRIBUTOS ATUAIS
+
     public int hpMaximo;
     public int hpAtual;
-
     public int ataque;
     public int defesa;
     public int velocidade;
 
+    // ATRIBUTOS BASE DA POKEAPI
+
+    public int hpBase;
+    public int ataqueBase;
+    public int defesaBase;
+    public int velocidadeBase;
+
+    // SPRITES
+
     public BufferedImage spriteFrente;
     public BufferedImage spriteCostas;
+
+    // SISTEMA DE GOLPES
+
+    public static final int LIMITE_GOLPES = 4;
+
+    private List<Golpe> golpes = new ArrayList<>();
+
+    // CONSTRUTOR
 
     public Pokemon(int id, String nome, String tipo,
                    int hp, int ataque, int defesa,
@@ -30,21 +56,315 @@ public class Pokemon {
         this.nome = nome;
         this.tipo = tipo;
 
-        this.hpMaximo = hp;
-        this.hpAtual = hp;
+        // ATRIBUTOS BASE
 
-        this.ataque = ataque;
-        this.defesa = defesa;
-        this.velocidade = velocidade;
+        this.hpBase = hp;
+        this.ataqueBase = ataque;
+        this.defesaBase = defesa;
+        this.velocidadeBase = velocidade;
+
+        // CALCULAR ATRIBUTOS INICIAIS
+
+        calcularAtributos();
+
+        this.hpAtual = hpMaximo;
     }
+
+    // APRENDER GOLPE
+
+    public boolean aprenderGolpe(Golpe golpe) {
+
+        if (golpe == null) {
+            return false;
+        }
+
+        if (golpes.size() >= LIMITE_GOLPES) {
+            return false;
+        }
+
+        // IMPEDIR GOLPES REPETIDOS
+
+        for (Golpe g : golpes) {
+
+            if (g.id == golpe.id) {
+                return false;
+            }
+        }
+
+        golpes.add(golpe);
+
+        return true;
+    }
+
+    // RETORNAR GOLPES
+
+    public List<Golpe> getGolpes() {
+
+        return List.copyOf(golpes);
+    }
+
+    // RECUPERAR PP DE TODOS OS GOLPES
+
+    public void recuperarGolpes() {
+
+        for (Golpe golpe : golpes) {
+
+            golpe.recuperarPP();
+        }
+    }
+
+    // CALCULAR ATRIBUTOS POR NÍVEL
+
+    public void calcularAtributos() {
+
+        int hpAnterior = hpMaximo;
+
+        hpMaximo = (2 * hpBase * nivel) / 100
+            + nivel + 10;
+
+        ataque = (2 * ataqueBase * nivel) / 100 + 5;
+
+        defesa = (2 * defesaBase * nivel) / 100 + 5;
+
+        velocidade = (2 * velocidadeBase * nivel) / 100 + 5;
+
+        // AJUSTAR HP ATUAL
+
+        hpAtual += hpMaximo - hpAnterior;
+
+        hpAtual = Math.max(
+            0, Math.min(hpAtual, hpMaximo)
+        );
+    }
+
+    // EXPERIÊNCIA NECESSÁRIA
+
+    public int experienciaNecessaria() {
+
+        return nivel * 100;
+    }
+
+    // GANHAR EXPERIÊNCIA
+
+    public void ganharExperiencia(int quantidade) {
+
+        if (quantidade <= 0 || nivel >= NIVEL_MAXIMO) {
+            return;
+        }
+
+        experiencia += quantidade;
+
+        while (nivel < NIVEL_MAXIMO &&
+               experiencia >= experienciaNecessaria()) {
+
+            experiencia -= experienciaNecessaria();
+
+            subirNivel();
+        }
+
+        if (nivel == NIVEL_MAXIMO) {
+
+            experiencia = 0;
+        }
+    }
+
+
+ // SUBIR DE NÍVEL
+
+ public void subirNivel() {
+
+     if (nivel >= NIVEL_MAXIMO) {
+         return;
+     }
+
+     nivel++;
+
+     calcularAtributos();
+
+     System.out.println(
+         nome + " subiu para o nível " + nivel + "!"
+     );
+
+     // VERIFICAR EVOLUÇÃO
+
+     try {
+
+         Evolucao.evoluir(this);
+
+     } catch (Exception e) {
+
+         System.out.println(
+             "Erro ao evoluir Pokémon: " + e.getMessage()
+         );
+     }
+ }
+
+
+    // VERIFICAR SE FOI DERROTADO
 
     public boolean estaDerrotado() {
 
         return hpAtual <= 0;
     }
 
+    // RECUPERAR VIDA
+
     public void recuperarVida() {
 
         hpAtual = hpMaximo;
     }
+
+    // RECUPERAR COMPLETAMENTE O POKÉMON
+
+    public void recuperarTudo() {
+
+        recuperarVida();
+        recuperarGolpes();
+    }
+
+
+public static void main(String[] args) {
+
+    try {
+
+    	Pokemon p = PokemonAPI.buscarPokemon("squirtle");
+
+        PokemonAPI.carregarGolpesIniciais(p);
+
+        System.out.println("====================");
+        System.out.println("INÍCIO DA CAMPANHA");
+        System.out.println("Pokémon: " + p.nome);
+        System.out.println("Nível inicial: " + p.nivel);
+
+        // BATALHA 1 - IGOR PAIN
+
+        System.out.println("====================");
+        System.out.println("VITÓRIA CONTRA IGOR PAIN");
+
+        p.ganharExperiencia(11000);
+        p.recuperarTudo();
+
+        System.out.println("Nível atual: " + p.nivel);
+
+        // BATALHA 2 - MARGOD
+
+        System.out.println("====================");
+        System.out.println("VITÓRIA CONTRA MARGOD");
+
+        p.ganharExperiencia(18000);
+
+        // APRENDER NOVO GOLPE
+
+
+     // NOVO GOLPE APÓS MARGOD
+
+     String nomeGolpe = switch (p.nome) {
+
+         case "ivysaur" -> "razor-leaf";
+
+         case "charmeleon" -> "flamethrower";
+
+         case "wartortle" -> "water-pulse";
+
+         default -> null;
+     };
+
+     if (nomeGolpe != null) {
+
+         Golpe novoGolpe = PokemonAPI.buscarGolpe(nomeGolpe);
+
+         p.substituirGolpe(2, novoGolpe);
+     }
+
+        p.recuperarTudo();
+
+        System.out.println("Nível atual: " + p.nivel);
+
+        // BATALHA 3 - THO+
+
+        System.out.println("====================");
+        System.out.println("VITÓRIA CONTRA THO+");
+
+        p.ganharExperiencia(33000);
+        p.recuperarTudo();
+
+        System.out.println("Nível atual: " + p.nivel);
+
+        // BATALHA 4 - OGER
+
+        System.out.println("====================");
+        System.out.println("VITÓRIA CONTRA OGER");
+
+        p.ganharExperiencia(59500);
+        p.recuperarTudo();
+
+        System.out.println("Nível atual: " + p.nivel);
+
+        // RESULTADO FINAL
+
+        System.out.println("====================");
+        System.out.println("CAMPANHA CONCLUÍDA");
+        System.out.println("====================");
+
+        System.out.println("Pokémon: " + p.nome);
+        System.out.println("Nível: " + p.nivel);
+        System.out.println("HP: " + p.hpAtual + "/" + p.hpMaximo);
+        System.out.println("Ataque: " + p.ataque);
+        System.out.println("Defesa: " + p.defesa);
+        System.out.println("Velocidade: " + p.velocidade);
+        System.out.println("XP restante: " + p.experiencia);
+
+        // EXIBIR GOLPES FINAIS
+
+        System.out.println("====================");
+        System.out.println("GOLPES FINAIS");
+
+        for (Golpe golpe : p.getGolpes()) {
+
+            System.out.println(
+                golpe.nome + " | PP: "
+                + golpe.ppAtual + "/" + golpe.ppMaximo
+            );
+        }
+
+    } catch (Exception e) {
+
+        e.printStackTrace();
+    }
+}
+
+
+ // SUBSTITUIR GOLPE
+
+ public boolean substituirGolpe(int indice, Golpe novoGolpe) {
+
+     if (novoGolpe == null) {
+         return false;
+     }
+
+     if (indice < 0 || indice >= golpes.size()) {
+         return false;
+     }
+
+     // IMPEDIR GOLPES REPETIDOS
+
+     for (Golpe golpe : golpes) {
+
+         if (golpe.id == novoGolpe.id) {
+             return false;
+         }
+     }
+
+     Golpe antigo = golpes.get(indice);
+
+     golpes.set(indice, novoGolpe);
+
+     System.out.println(
+         nome + " esqueceu " + antigo.nome
+         + " e aprendeu " + novoGolpe.nome + "!"
+     );
+
+     return true;
+ }
+
 }

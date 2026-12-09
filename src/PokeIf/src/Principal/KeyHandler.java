@@ -27,6 +27,8 @@ public class KeyHandler implements KeyListener {
     // MENU POKÉMON
 
     private boolean pHeld = false;
+    
+    private boolean gHeld = false;
 
     // TROCA DE MAPAS
 
@@ -82,11 +84,19 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // BLOQUEAR CONTROLES COM MENU ABERTO
+     // CONTROLES DO MENU POKÉMON
 
         if (pj.menuPokemon.ativo) {
 
+            if (code == KeyEvent.VK_G && !gHeld) {
+
+                gHeld = true;
+
+                pj.menuPokemon.alternarGolpes();
+            }
+
             return;
+        
         }
 
         // CONTROLE DURANTE DIÁLOGOS
@@ -174,6 +184,11 @@ public class KeyHandler implements KeyListener {
 
         if (code == KeyEvent.VK_P) {
             pHeld = false;
+        }
+        
+        if (code == KeyEvent.VK_G) {
+
+            gHeld = false;
         }
     }
 }

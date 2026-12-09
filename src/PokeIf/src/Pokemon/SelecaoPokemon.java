@@ -28,14 +28,22 @@ public class SelecaoPokemon {
 
     // CARREGAR POKÉMON
 
-    private void carregarIniciais() throws Exception {
 
-        iniciais[0] = PokemonAPI.buscarPokemon("bulbasaur");
+private void carregarIniciais() throws Exception {
 
-        iniciais[1] = PokemonAPI.buscarPokemon("charmander");
+    iniciais[0] = PokemonAPI.buscarPokemon("bulbasaur");
 
-        iniciais[2] = PokemonAPI.buscarPokemon("squirtle");
+    iniciais[1] = PokemonAPI.buscarPokemon("charmander");
+
+    iniciais[2] = PokemonAPI.buscarPokemon("squirtle");
+
+    // CARREGAR OS GOLPES
+
+    for (Pokemon pokemon : iniciais) {
+
+        PokemonAPI.carregarGolpesIniciais(pokemon);
     }
+}
 
     // CONTROLE DA SELEÇÃO
 
