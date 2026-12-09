@@ -1,5 +1,7 @@
 package Principal;
 import Pokemon.MenuPokemon;
+import Pokemon.Golpe;
+import Pokemon.TelaEvolucao;
 import Entity.GerenciadorNPC;
 import Pokemon.EquipePokemon;
 import Pokemon.SelecaoPokemon;
@@ -63,6 +65,8 @@ import tile.TileManager;
  // MENU DA EQUIPE POKÉMON
 
     public TelaBatalha telaBatalha = new TelaBatalha();
+    
+    public TelaEvolucao telaEvolucao = new TelaEvolucao();
     
     public MenuPokemon menuPokemon =
         new MenuPokemon(equipePokemon);
@@ -182,11 +186,50 @@ import tile.TileManager;
 
  public void update() {
 	 
-	// PAUSAR EXPLORAÇÃO DURANTE A BATALHA
 
-	 if (telaBatalha.ativo) {
-	     return;
-	 }
+	// ATUALIZAR TELA DE EVOLUÇÃO
+
+	if (telaEvolucao.ativo) {
+
+	    telaEvolucao.update();
+
+	    return;
+	}
+
+	// ATUALIZAR TELA DE BATALHA
+
+	if (telaBatalha.ativo) {
+
+	    telaBatalha.update();
+
+	    return;
+	}
+
+
+	// VERIFICAR EVOLUÇÃO APÓS A BATALHA
+
+	if (telaBatalha.batalha != null &&
+	    !telaBatalha.batalha.ativa) {
+
+	    if (telaBatalha.batalha.vitoria &&
+	        telaBatalha.batalha.jogador.evolucaoPendente) {
+
+	        telaEvolucao.iniciar(
+	            telaBatalha.batalha.jogador
+	        );
+	    }
+
+	    // LIMPAR BATALHA ENCERRADA
+
+	    telaBatalha.batalha = null;
+
+	    if (telaEvolucao.ativo) {
+
+	        return;
+	    }
+	}
+
+
 
      // VERIFICAR SE O JOGADOR ESCOLHEU O POKÉMON
 
@@ -358,6 +401,21 @@ protected void paintComponent(Graphics g) {
     Graphics2D g2 = (Graphics2D) g.create();
     
 
+ // DESENHAR TELA DE EVOLUÇÃO
+
+ if (telaEvolucao.ativo) {
+
+     telaEvolucao.draw(
+         g2, screenWidth, screenHeight
+     );
+
+     g2.dispose();
+
+     return;
+ }
+
+    
+
  // DESENHAR TELA DE BATALHA
 
  if (telaBatalha.ativo) {
@@ -442,9 +500,9 @@ public void iniciarBatalhaTeste() {
          PokemonAPI.buscarPokemon("bulbasaur");
 
      PokemonAPI.carregarGolpesIniciais(adversario);
-
-     jogador.recuperarTudo();
-
+     
+     
+     
      telaBatalha.iniciar(jogador, adversario);
 
      // INTERROMPER MOVIMENTAÇÃO

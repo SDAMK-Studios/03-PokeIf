@@ -19,6 +19,10 @@ public class Pokemon {
     public int experiencia = 0;
 
     public static final int NIVEL_MAXIMO = 100;
+    
+    public boolean evolucaoPendente = false;
+
+    public boolean evolucaoAutomatica = true;
 
     // ATRIBUTOS ATUAIS
 
@@ -171,6 +175,9 @@ public class Pokemon {
 
  // SUBIR DE NÍVEL
 
+
+ // SUBIR DE NÍVEL
+
  public void subirNivel() {
 
      if (nivel >= NIVEL_MAXIMO) {
@@ -185,19 +192,19 @@ public class Pokemon {
          nome + " subiu para o nível " + nivel + "!"
      );
 
-     // VERIFICAR EVOLUÇÃO
+     // VERIFICAR SE PODE EVOLUIR
 
-     try {
+     if (podeEvoluir()) {
 
-         Evolucao.evoluir(this);
+         evolucaoPendente = true;
 
-     } catch (Exception e) {
+         if (evolucaoAutomatica) {
 
-         System.out.println(
-             "Erro ao evoluir Pokémon: " + e.getMessage()
-         );
+             realizarEvolucao();
+         }
      }
  }
+
 
 
     // VERIFICAR SE FOI DERROTADO
@@ -427,6 +434,93 @@ public void resetarStatusBatalha() {
   estagioPrecisao = 0;
 
   comSemente = false;
+}
+
+
+
+//VERIFICAR SE EXISTEM GOLPES COM PP
+
+public boolean possuiGolpesDisponiveis() {
+
+ for (Golpe golpe : golpes) {
+
+     if (golpe.podeUsar()) {
+
+         return true;
+     }
+ }
+
+ return false;
+}
+
+//CRIAR GOLPE DE EMERGÊNCIA
+
+public Golpe criarStruggle() {
+
+ return new Golpe(
+     165,
+     "struggle",
+     "normal",
+     "physical",
+     50,
+     100,
+     1
+ );
+}
+
+
+//VERIFICAR REQUISITOS DE EVOLUÇÃO
+
+public boolean podeEvoluir() {
+
+ return switch (nome) {
+
+     case "bulbasaur",
+          "charmander",
+          "squirtle" -> nivel >= 16;
+
+     case "ivysaur",
+          "charmeleon",
+          "wartortle" -> nivel >= 36;
+
+     default -> false;
+ };
+}
+
+
+//REALIZAR EVOLUÇÃO PENDENTE
+
+public boolean realizarEvolucao() {
+
+ if (!podeEvoluir()) {
+
+     evolucaoPendente = false;
+
+     return false;
+ }
+
+ String nomeAnterior = nome;
+
+ try {
+
+     Evolucao.evoluir(this);
+
+     boolean evoluiu = !nomeAnterior.equals(nome);
+
+     evolucaoPendente = podeEvoluir();
+
+     return evoluiu;
+
+ } catch (Exception e) {
+
+     evolucaoPendente = true;
+
+     System.out.println(
+         "Erro ao evoluir Pokémon: " + e.getMessage()
+     );
+
+     return false;
+ }
 }
 
 

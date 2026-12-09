@@ -63,6 +63,13 @@ public class InteligenciaArtificial {
             }
         }
 
+     // TODOS OS GOLPES ESTÃO SEM PP
+
+        if (melhorGolpe == null) {
+
+            return atacante.criarStruggle();
+        }
+
         return melhorGolpe;
     }
 }

@@ -61,6 +61,28 @@ public class KeyHandler implements KeyListener {
 
             return;
         }
+        
+
+     // CONTROLES DA TELA DE EVOLUÇÃO
+
+     if (pj.telaEvolucao.ativo) {
+
+         if (code == KeyEvent.VK_E && !eHeld) {
+
+             eHeld = true;
+
+             pj.telaEvolucao.controlar(code);
+
+         } else if (code == KeyEvent.VK_ENTER && !enterHeld) {
+
+             enterHeld = true;
+
+             pj.telaEvolucao.controlar(code);
+         }
+
+         return;
+     }
+
 
         // CONTROLES DURANTE A BATALHA
 

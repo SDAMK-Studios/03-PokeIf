@@ -18,18 +18,42 @@ public class Batalha {
 
     public int turno = 1;
 
+    // SISTEMA DE ANIMAÇÕES
+
+    public Pokemon ultimoAtacante;
+
+    public int contadorAtaques = 0;
+
+    // SISTEMA DE RECOMPENSAS
+
+    public int experienciaRecebida = 0;
+
+    private boolean recompensaEntregue = false;
+
     // SISTEMA DE MENSAGENS
 
     public String mensagem = "Escolha um golpe!";
 
     private Queue<String> filaMensagens = new ArrayDeque<>();
 
+    // SISTEMA DE TURNOS GRADUAL
+
+    private Queue<Runnable> filaAcoes = new ArrayDeque<>();
+
+    public boolean turnoEmAndamento = false;
+
+    // ========================================
     // CONSTRUTOR
+    // ========================================
 
     public Batalha(Pokemon jogador, Pokemon adversario) {
 
         this.jogador = jogador;
         this.adversario = adversario;
+
+        // DESATIVAR EVOLUÇÃO DURANTE A BATALHA
+
+        jogador.evolucaoAutomatica = false;
 
         // LIMPAR EFEITOS DE BATALHAS ANTERIORES
 
@@ -56,8 +80,6 @@ public class Batalha {
     // SISTEMA DE MENSAGENS
     // ========================================
 
-    // REGISTRAR MENSAGEM
-
     private void registrarMensagem(String texto) {
 
         filaMensagens.offer(texto);
@@ -65,14 +87,10 @@ public class Batalha {
         System.out.println(texto);
     }
 
-    // VERIFICAR MENSAGENS PENDENTES
-
     public boolean possuiMensagens() {
 
         return !filaMensagens.isEmpty();
     }
-
-    // AVANÇAR MENSAGEM
 
     public void avancarMensagem() {
 
@@ -87,6 +105,70 @@ public class Batalha {
     }
 
     // ========================================
+    // SISTEMA DE AÇÕES
+    // ========================================
+
+    public boolean possuiAcoes() {
+
+        return !filaAcoes.isEmpty();
+    }
+
+    public void executarProximaAcao() {
+
+        if (!turnoEmAndamento) {
+
+            return;
+        }
+
+        if (possuiMensagens()) {
+
+            return;
+        }
+
+        if (!ativa) {
+
+            filaAcoes.clear();
+
+            finalizarTurno();
+
+            return;
+        }
+
+        if (possuiAcoes()) {
+
+            Runnable acao = filaAcoes.poll();
+
+            acao.run();
+        }
+
+        if (!ativa) {
+
+            filaAcoes.clear();
+        }
+
+        if (!possuiAcoes()) {
+
+            finalizarTurno();
+        }
+    }
+
+    // FINALIZAR TURNO
+
+    private void finalizarTurno() {
+
+        if (!turnoEmAndamento) {
+
+            return;
+        }
+
+        turnoEmAndamento = false;
+
+        filaAcoes.clear();
+
+        turno++;
+    }
+
+    // ========================================
     // VERIFICAR FIM DA BATALHA
     // ========================================
 
@@ -97,6 +179,8 @@ public class Batalha {
             return;
         }
 
+        // DERROTA DO JOGADOR
+
         if (jogador.estaDerrotado()) {
 
             ativa = false;
@@ -106,6 +190,8 @@ public class Batalha {
                 "Você perdeu a batalha!"
             );
 
+        // VITÓRIA DO JOGADOR
+
         } else if (adversario.estaDerrotado()) {
 
             ativa = false;
@@ -114,6 +200,10 @@ public class Batalha {
             registrarMensagem(
                 "Você venceu a batalha!"
             );
+
+            // ENTREGAR EXPERIÊNCIA
+
+            entregarRecompensa();
         }
     }
 
@@ -151,6 +241,12 @@ public class Batalha {
             atacante.nome + " usou " + golpe.nome + "!"
         );
 
+        // REGISTRAR POKÉMON QUE ESTÁ ATACANDO
+
+        ultimoAtacante = atacante;
+
+        contadorAtaques++;
+
         // VERIFICAR PRECISÃO
 
         double precisaoFinal = Math.min(
@@ -159,7 +255,10 @@ public class Batalha {
             atacante.getMultiplicadorPrecisao()
         );
 
-        if (Math.random() * 100 >= precisaoFinal) {
+        // STRUGGLE NÃO ERRA
+
+        if (!"struggle".equals(golpe.nome) &&
+            Math.random() * 100 >= precisaoFinal) {
 
             registrarMensagem(
                 atacante.nome + " errou o golpe!"
@@ -170,7 +269,7 @@ public class Batalha {
 
         // GOLPES DE STATUS
 
-        if (golpe.categoria.equals("status")) {
+        if ("status".equals(golpe.categoria)) {
 
             aplicarStatus(atacante, defensor, golpe);
 
@@ -185,12 +284,16 @@ public class Batalha {
 
         // DESCONTAR HP
 
+        int hpAnterior = defensor.hpAtual;
+
         defensor.hpAtual = Math.max(
             0, defensor.hpAtual - dano
         );
 
+        int danoReal = hpAnterior - defensor.hpAtual;
+
         registrarMensagem(
-            "Dano causado: " + dano
+            defensor.nome + " perdeu " + danoReal + " HP!"
         );
 
         // VERIFICAR EFETIVIDADE
@@ -198,6 +301,13 @@ public class Batalha {
         double efetividade = Efetividade.calcular(
             golpe.tipo, defensor.tipo
         );
+
+        // STRUGGLE IGNORA EFETIVIDADE
+
+        if ("struggle".equals(golpe.nome)) {
+
+            efetividade = 1.0;
+        }
 
         if (efetividade == 0) {
 
@@ -225,6 +335,30 @@ public class Batalha {
             + defensor.hpAtual + "/" + defensor.hpMaximo
         );
 
+        // RECUO DO STRUGGLE
+        // APLICADO APENAS UMA VEZ
+
+        if ("struggle".equals(golpe.nome)) {
+
+            int recuo = Math.max(
+                1, atacante.hpMaximo / 4
+            );
+
+            int hpAntesRecuo = atacante.hpAtual;
+
+            atacante.hpAtual = Math.max(
+                0, atacante.hpAtual - recuo
+            );
+
+            int recuoReal =
+                hpAntesRecuo - atacante.hpAtual;
+
+            registrarMensagem(
+                atacante.nome + " sofreu "
+                + recuoReal + " HP de recuo!"
+            );
+        }
+
         // VERIFICAR FIM DA BATALHA
 
         verificarFim();
@@ -236,41 +370,48 @@ public class Batalha {
 
     public void executarTurno(Golpe golpeJogador) {
 
-        if (!ativa) {
+        if (!ativa || turnoEmAndamento) {
 
             return;
         }
+
+        // STRUGGLE DO JOGADOR
+
+        if (!jogador.possuiGolpesDisponiveis()) {
+
+            golpeJogador = jogador.criarStruggle();
+        }
+
+        // ESCOLHER GOLPE DO ADVERSÁRIO
 
         Golpe golpeAdversario =
             InteligenciaArtificial.escolherGolpe(
                 adversario, jogador
             );
 
+        // STRUGGLE DO ADVERSÁRIO
+
         if (golpeAdversario == null) {
 
-            registrarMensagem(
-                "O adversário não possui golpes disponíveis!"
-            );
-
-            return;
+            golpeAdversario = adversario.criarStruggle();
         }
 
         executarTurno(golpeJogador, golpeAdversario);
     }
 
     // ========================================
-    // EXECUTAR TURNO
+    // PREPARAR TURNO GRADUAL
     // ========================================
 
     public void executarTurno(Golpe golpeJogador,
                               Golpe golpeAdversario) {
 
-        if (!ativa) {
+        if (!ativa || turnoEmAndamento) {
 
             return;
         }
 
-        // VERIFICAR DISPONIBILIDADE DOS GOLPES
+        // VERIFICAR GOLPES
 
         if (golpeJogador == null ||
             golpeAdversario == null ||
@@ -284,11 +425,17 @@ public class Batalha {
             return;
         }
 
+        // INICIAR TURNO
+
+        turnoEmAndamento = true;
+
+        filaAcoes.clear();
+
         System.out.println("====================");
         System.out.println("TURNO " + turno);
         System.out.println("====================");
 
-        // VERIFICAR QUEM ATACA PRIMEIRO
+        // VERIFICAR VELOCIDADE
 
         boolean jogadorPrimeiro =
             jogador.velocidade > adversario.velocidade;
@@ -300,42 +447,59 @@ public class Batalha {
             jogadorPrimeiro = Math.random() < 0.5;
         }
 
-        // JOGADOR ATACA PRIMEIRO
+        // ORGANIZAR A ORDEM DOS ATAQUES
 
         if (jogadorPrimeiro) {
 
-            executarGolpe(
-                jogador, adversario, golpeJogador
-            );
-
-            if (ativa) {
+            filaAcoes.offer(() -> {
 
                 executarGolpe(
-                    adversario, jogador, golpeAdversario
+                    jogador,
+                    adversario,
+                    golpeJogador
                 );
-            }
+            });
+
+            filaAcoes.offer(() -> {
+
+                executarGolpe(
+                    adversario,
+                    jogador,
+                    golpeAdversario
+                );
+            });
 
         } else {
 
-            // ADVERSÁRIO ATACA PRIMEIRO
-
-            executarGolpe(
-                adversario, jogador, golpeAdversario
-            );
-
-            if (ativa) {
+            filaAcoes.offer(() -> {
 
                 executarGolpe(
-                    jogador, adversario, golpeJogador
+                    adversario,
+                    jogador,
+                    golpeAdversario
                 );
-            }
+            });
+
+            filaAcoes.offer(() -> {
+
+                executarGolpe(
+                    jogador,
+                    adversario,
+                    golpeJogador
+                );
+            });
         }
 
-        // APLICAR EFEITOS DE FIM DE TURNO
+        // EFEITOS DE FIM DE TURNO
 
-        aplicarEfeitosFimTurno();
+        filaAcoes.offer(() -> {
 
-        turno++;
+            aplicarEfeitosFimTurno();
+        });
+
+        // EXECUTAR SOMENTE A PRIMEIRA AÇÃO
+
+        executarProximaAcao();
     }
 
     // ========================================
@@ -492,7 +656,7 @@ public class Batalha {
             return;
         }
 
-        // DRENAR 1/8 DO HP MÁXIMO
+        // CALCULAR DANO
 
         int dano = Math.max(
             1, alvo.hpMaximo / 8
@@ -552,6 +716,62 @@ public class Batalha {
     }
 
     // ========================================
+    // RECOMPENSAS DE BATALHA
+    // ========================================
+
+    private void entregarRecompensa() {
+
+        if (!vitoria || recompensaEntregue) {
+
+            return;
+        }
+
+        // IMPEDIR RECOMPENSA DUPLICADA
+
+        recompensaEntregue = true;
+
+        // CALCULAR EXPERIÊNCIA
+
+        experienciaRecebida = adversario.nivel * 20;
+
+        int nivelAnterior = jogador.nivel;
+
+        // REGISTRAR EXPERIÊNCIA
+
+        registrarMensagem(
+            jogador.nome + " recebeu "
+            + experienciaRecebida + " XP!"
+        );
+
+        // DESATIVAR EVOLUÇÃO AUTOMÁTICA
+
+        jogador.evolucaoAutomatica = false;
+
+        // ENTREGAR EXPERIÊNCIA
+
+        jogador.ganharExperiencia(experienciaRecebida);
+
+        // VERIFICAR SUBIDA DE NÍVEL
+
+        if (jogador.nivel > nivelAnterior) {
+
+            registrarMensagem(
+                jogador.nome + " subiu para o nível "
+                + jogador.nivel + "!"
+            );
+        }
+
+        // VERIFICAR EVOLUÇÃO PENDENTE
+
+        if (jogador.evolucaoPendente) {
+
+            registrarMensagem(
+                jogador.nome + " está pronto para evoluir!"
+            );
+        }
+    }
+
+    // ========================================
     // TESTE DE BATALHA
     // ========================================
 
@@ -573,24 +793,36 @@ public class Batalha {
                 jogador, adversario
             );
 
-            // GOLPE DO JOGADOR
-
             Golpe tackle =
                 jogador.getGolpes().get(0);
 
-            // EXECUTAR TURNOS COM IA
+            // EXECUTAR TURNOS GRADUALMENTE
 
             for (int i = 0;
                  i < 3 && batalha.ativa;
                  i++) {
 
                 batalha.executarTurno(tackle);
+
+                while (batalha.turnoEmAndamento ||
+                       batalha.possuiMensagens()) {
+
+                    if (batalha.possuiMensagens()) {
+
+                        batalha.avancarMensagem();
+
+                    } else {
+
+                        batalha.executarProximaAcao();
+                    }
+                }
             }
 
             // RESULTADO FINAL
 
             System.out.println("====================");
             System.out.println("RESULTADO FINAL");
+            System.out.println("====================");
 
             System.out.println(
                 jogador.nome + " HP: "
@@ -610,19 +842,19 @@ public class Batalha {
                 "Vitória do jogador: " + batalha.vitoria
             );
 
-            // TESTAR FILA DE MENSAGENS
+            System.out.println(
+                "Experiência recebida: "
+                + batalha.experienciaRecebida
+            );
 
-            System.out.println("====================");
-            System.out.println("FILA DE MENSAGENS");
+            System.out.println(
+                "Nível atual: " + jogador.nivel
+            );
 
-            while (batalha.possuiMensagens()) {
-
-                batalha.avancarMensagem();
-
-                System.out.println(
-                    batalha.mensagem
-                );
-            }
+            System.out.println(
+                "Evolução pendente: "
+                + jogador.evolucaoPendente
+            );
 
         } catch (Exception e) {
 

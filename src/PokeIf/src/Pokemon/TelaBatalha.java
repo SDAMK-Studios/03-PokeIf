@@ -17,6 +17,32 @@ public class TelaBatalha {
     private int golpeSelecionado = 0;
 
     private boolean exibindoMensagens = false;
+    
+    private int contadorAnimacao = 0;
+    
+    
+    private double hpVisualJogador;
+    private double hpVisualAdversario;
+    
+    
+    private double xpVisual;
+
+    private int nivelVisual;
+    
+    
+    
+    private int quedaJogador = 0;
+    private int quedaAdversario = 0;
+
+    private final int LIMITE_QUEDA = 180;
+    
+    
+    
+    private int ultimoAtaqueAnimado = 0;
+
+    private int tempoAnimacaoAtaque = 0;
+
+    private Pokemon pokemonAtacando;
 
     // ========================================
     // INICIAR BATALHA
@@ -24,14 +50,32 @@ public class TelaBatalha {
 
     public void iniciar(Pokemon jogador,
                         Pokemon adversario) {
+    	
+    	quedaJogador = 0;
+    	quedaAdversario = 0;
 
         batalha = new Batalha(jogador, adversario);
+        
+        xpVisual = jogador.experiencia;
+
+        nivelVisual = jogador.nivel;
+        
+        hpVisualJogador = jogador.hpAtual;
+        hpVisualAdversario = adversario.hpAtual;
 
         golpeSelecionado = 0;
 
         exibindoMensagens = false;
 
         ativo = true;
+        
+        contadorAnimacao = 0;
+        
+        ultimoAtaqueAnimado = 0;
+
+        tempoAnimacaoAtaque = 0;
+
+        pokemonAtacando = null;
     }
 
     // ========================================
@@ -131,31 +175,105 @@ public class TelaBatalha {
     // DESENHAR POKÉMON
     // ========================================
 
-    private void desenharPokemon(Graphics2D g2,
-                                 Pokemon pokemon,
-                                 int x, int y,
-                                 boolean costas) {
 
-        BufferedImage sprite;
 
-        if (costas) {
+private void desenharPokemon(Graphics2D g2,
+                             Pokemon pokemon,
+                             int x, int y,
+                             boolean costas) {
 
-            sprite = pokemon.spriteCostas;
+    // MOVIMENTO DO ATAQUE
+
+    if (pokemon == pokemonAtacando &&
+        tempoAnimacaoAtaque > 0) {
+
+        double progresso =
+            (20.0 - tempoAnimacaoAtaque) / 20.0;
+
+        int deslocamento = (int) (
+            Math.sin(progresso * Math.PI) * 35
+        );
+
+        if (pokemon == batalha.jogador) {
+
+            x += deslocamento;
+            y -= deslocamento;
 
         } else {
 
-            sprite = pokemon.spriteFrente;
-        }
-
-        if (sprite != null) {
-
-            g2.drawImage(
-                sprite,
-                x, y, 180, 180,
-                null
-            );
+            x -= deslocamento;
+            y += deslocamento;
         }
     }
+
+    // IDENTIFICAR HP VISUAL
+
+    double hpVisual;
+
+    if (pokemon == batalha.jogador) {
+
+        hpVisual = hpVisualJogador;
+
+    } else {
+
+        hpVisual = hpVisualAdversario;
+    }
+
+    // PISCAR DEPOIS DA ANIMAÇÃO DE ATAQUE
+
+    boolean recebendoDano =
+        hpVisual > pokemon.hpAtual;
+
+    if (recebendoDano &&
+        tempoAnimacaoAtaque == 0 &&
+        contadorAnimacao % 12 < 6) {
+
+        return;
+    }
+
+    // SELECIONAR SPRITE
+
+    BufferedImage sprite;
+
+    if (costas) {
+
+        sprite = pokemon.spriteCostas;
+
+    } else {
+
+        sprite = pokemon.spriteFrente;
+    }
+
+    // DESENHAR POKÉMON
+
+    if (sprite != null) { // ANIMAÇÃO DE QUEDA
+
+int queda;
+
+if (pokemon == batalha.jogador) {
+
+    queda = quedaJogador;
+
+} else {
+
+    queda = quedaAdversario;
+}
+
+if (queda >= LIMITE_QUEDA) {
+    return;
+}
+
+y += queda;
+
+        g2.drawImage(
+            sprite,
+            x, y, 180, 180,
+            null
+        );
+    }
+}
+
+
 
     // ========================================
     // DESENHAR INFORMAÇÕES E HP
@@ -196,16 +314,32 @@ public class TelaBatalha {
 
         g2.setFont(new Font("Arial", Font.PLAIN, 16));
 
-        g2.drawString(
-            "Nv. " + pokemon.nivel,
-            x + 220, y + 25
-        );
+        int nivelExibido = pokemon == batalha.jogador
+        	    ? nivelVisual
+        	    : pokemon.nivel;
 
-        // PORCENTAGEM DE HP
+        	g2.drawString(
+        	    "Nv. " + nivelExibido,
+        	    x + 220, y + 25
+        	);
 
-        double porcentagem = (double)
-            pokemon.hpAtual / Math.max(1, pokemon.hpMaximo);
+     // IDENTIFICAR HP VISUAL DO POKÉMON
 
+        double hpVisual;
+
+        if (pokemon == batalha.jogador) {
+
+            hpVisual = hpVisualJogador;
+
+        } else {
+
+            hpVisual = hpVisualAdversario;
+        }
+
+        // CALCULAR PORCENTAGEM DA BARRA
+
+        double porcentagem =
+            hpVisual / Math.max(1, pokemon.hpMaximo);
         porcentagem = Math.max(
             0, Math.min(1, porcentagem)
         );
@@ -247,10 +381,45 @@ public class TelaBatalha {
         g2.setColor(Color.WHITE);
 
         g2.drawString(
-            "HP: " + pokemon.hpAtual
-            + "/" + pokemon.hpMaximo,
-            x + 15, y + 88
-        );
+        	    "HP: " + (int) Math.ceil(hpVisual)
+        	    + "/" + pokemon.hpMaximo,
+        	    x + 15, y + 88
+        	);
+        
+
+
+     // BARRA DE EXPERIÊNCIA DO JOGADOR
+
+     if (pokemon == batalha.jogador) {
+
+         double porcentagemXP =
+             xpVisual / Math.max(1, nivelVisual * 100);
+
+         porcentagemXP = Math.max(
+             0, Math.min(1, porcentagemXP)
+         );
+
+         // FUNDO DA BARRA
+
+         g2.setColor(new Color(75, 60, 95));
+
+         g2.fillRoundRect(
+             x + 15, y + 95,
+             260, 6, 5, 5
+         );
+
+         // EXPERIÊNCIA VISUAL
+
+         g2.setColor(new Color(100, 170, 255));
+
+         g2.fillRoundRect(
+             x + 15, y + 95,
+             (int) (260 * porcentagemXP),
+             6, 5, 5
+         );
+     }
+
+
     }
 
     // ========================================
@@ -379,148 +548,240 @@ public class TelaBatalha {
         );
     }
 
-    // ========================================
-    // CONTROLES DA BATALHA
-    // ========================================
 
-    public void controlar(int tecla) {
+ // ========================================
+ // CONTROLES DA BATALHA
+ // ========================================
 
-        if (!ativo || batalha == null) {
+ public void controlar(int tecla) {
 
-            return;
-        }
+     if (!ativo || batalha == null) {
 
-        // AVANÇAR MENSAGENS
+         return;
+     }
 
-        if (exibindoMensagens) {
+     // AGUARDAR ANIMAÇÃO DE ATAQUE
 
-            if (tecla == KeyEvent.VK_E ||
-                tecla == KeyEvent.VK_ENTER) {
+     if (tempoAnimacaoAtaque > 0 ||
+         ultimoAtaqueAnimado != batalha.contadorAtaques) {
 
-                if (batalha.possuiMensagens()) {
+         return;
+     }
 
-                    batalha.avancarMensagem();
+     // AGUARDAR ANIMAÇÃO DO HP
 
-                } else {
+     if (hpVisualJogador != batalha.jogador.hpAtual ||
+         hpVisualAdversario != batalha.adversario.hpAtual) {
 
-                    exibindoMensagens = false;
+         return;
+     }
 
-                    batalha.mensagem = "Escolha um golpe!";
-                }
-            }
+     // AGUARDAR ANIMAÇÃO DE DERROTA DO JOGADOR
 
-            return;
-        }
+     if (batalha.jogador.estaDerrotado() &&
+         quedaJogador < LIMITE_QUEDA) {
 
-        // VERIFICAR SE A BATALHA TERMINOU
+         return;
+     }
 
-        if (!batalha.ativa) {
+     // AGUARDAR ANIMAÇÃO DE DERROTA DO ADVERSÁRIO
 
-            if (tecla == KeyEvent.VK_E ||
-                tecla == KeyEvent.VK_ENTER) {
+     if (batalha.adversario.estaDerrotado() &&
+         quedaAdversario < LIMITE_QUEDA) {
 
-                fechar();
-            }
+         return;
+     }
+     
+     
+  // AGUARDAR ANIMAÇÃO DA EXPERIÊNCIA
 
-            return;
-        }
+     if (!batalha.ativa && batalha.vitoria) {
 
-        // MOVIMENTAR PARA CIMA
+         if (nivelVisual != batalha.jogador.nivel ||
+             xpVisual != batalha.jogador.experiencia) {
 
-        if (tecla == KeyEvent.VK_W ||
-            tecla == KeyEvent.VK_UP) {
+             return;
+         }
+     }
 
-            if (golpeSelecionado >= 2) {
+     // AVANÇAR MENSAGENS E AÇÕES
 
-                golpeSelecionado -= 2;
-            }
-        }
+     if (exibindoMensagens) {
 
-        // MOVIMENTAR PARA BAIXO
+         if (tecla == KeyEvent.VK_E ||
+             tecla == KeyEvent.VK_ENTER) {
 
-        if (tecla == KeyEvent.VK_S ||
-            tecla == KeyEvent.VK_DOWN) {
+             // AVANÇAR MENSAGENS PENDENTES
 
-            if (golpeSelecionado < 2) {
+             if (batalha.possuiMensagens()) {
 
-                golpeSelecionado += 2;
-            }
-        }
+                 batalha.avancarMensagem();
 
-        // MOVIMENTAR PARA ESQUERDA
+             } else {
 
-        if (tecla == KeyEvent.VK_A ||
-            tecla == KeyEvent.VK_LEFT) {
+                 // EXECUTAR PRÓXIMA AÇÃO
 
-            if (golpeSelecionado % 2 == 1) {
+                 while (batalha.turnoEmAndamento &&
+                        !batalha.possuiMensagens()) {
 
-                golpeSelecionado--;
-            }
-        }
+                     batalha.executarProximaAcao();
+                 }
 
-        // MOVIMENTAR PARA DIREITA
+                 // EXIBIR NOVAS MENSAGENS
 
-        if (tecla == KeyEvent.VK_D ||
-            tecla == KeyEvent.VK_RIGHT) {
+                 if (batalha.possuiMensagens()) {
 
-            if (golpeSelecionado % 2 == 0) {
+                     batalha.avancarMensagem();
 
-                golpeSelecionado++;
-            }
-        }
+                 } else {
 
-        // CONFIRMAR GOLPE
+                     exibindoMensagens = false;
 
-        if (tecla == KeyEvent.VK_E ||
-            tecla == KeyEvent.VK_ENTER) {
+                     batalha.mensagem = "Escolha um golpe!";
+                 }
+             }
+         }
 
-            confirmarGolpe();
-        }
-    }
+         return;
+     }
+
+     // VERIFICAR SE A BATALHA TERMINOU
+
+     if (!batalha.ativa) {
+
+         if (tecla == KeyEvent.VK_E ||
+             tecla == KeyEvent.VK_ENTER) {
+
+             fechar();
+         }
+
+         return;
+     }
+
+     // IMPEDIR UM NOVO TURNO DURANTE O ATUAL
+
+     if (batalha.turnoEmAndamento) {
+
+         return;
+     }
+
+     // MOVIMENTAR PARA CIMA
+
+     if (tecla == KeyEvent.VK_W ||
+         tecla == KeyEvent.VK_UP) {
+
+         if (golpeSelecionado >= 2) {
+
+             golpeSelecionado -= 2;
+         }
+     }
+
+     // MOVIMENTAR PARA BAIXO
+
+     if (tecla == KeyEvent.VK_S ||
+         tecla == KeyEvent.VK_DOWN) {
+
+         if (golpeSelecionado < 2) {
+
+             golpeSelecionado += 2;
+         }
+     }
+
+     // MOVIMENTAR PARA ESQUERDA
+
+     if (tecla == KeyEvent.VK_A ||
+         tecla == KeyEvent.VK_LEFT) {
+
+         if (golpeSelecionado % 2 == 1) {
+
+             golpeSelecionado--;
+         }
+     }
+
+     // MOVIMENTAR PARA DIREITA
+
+     if (tecla == KeyEvent.VK_D ||
+         tecla == KeyEvent.VK_RIGHT) {
+
+         if (golpeSelecionado % 2 == 0) {
+
+             golpeSelecionado++;
+         }
+     }
+
+     // CONFIRMAR GOLPE
+
+     if (tecla == KeyEvent.VK_E ||
+         tecla == KeyEvent.VK_ENTER) {
+
+         confirmarGolpe();
+     }
+ }
 
     // ========================================
     // CONFIRMAR GOLPE SELECIONADO
     // ========================================
 
-    private void confirmarGolpe() {
+ private void confirmarGolpe() {
 
-        List<Golpe> golpes = batalha.jogador.getGolpes();
+     // UTILIZAR STRUGGLE AUTOMATICAMENTE
 
-        if (golpeSelecionado >= golpes.size()) {
+     if (!batalha.jogador.possuiGolpesDisponiveis()) {
 
-            batalha.mensagem = "Nenhum golpe disponível!";
+         Golpe struggle = batalha.jogador.criarStruggle();
 
-            exibindoMensagens = true;
+         batalha.executarTurno(struggle);
 
-            return;
-        }
+         if (batalha.possuiMensagens()) {
 
-        Golpe golpe = golpes.get(golpeSelecionado);
+             batalha.avancarMensagem();
 
-        // VERIFICAR PP
+             exibindoMensagens = true;
+         }
 
-        if (!golpe.podeUsar()) {
+         return;
+     }
 
-            batalha.mensagem = "Este golpe está sem PP!";
+     // BUSCAR GOLPES
 
-            exibindoMensagens = true;
+     List<Golpe> golpes = batalha.jogador.getGolpes();
 
-            return;
-        }
+     if (golpeSelecionado >= golpes.size()) {
 
-        // EXECUTAR TURNO COM A IA
+         batalha.mensagem = "Nenhum golpe disponível!";
 
-        batalha.executarTurno(golpe);
+         exibindoMensagens = true;
 
-        // INICIAR EXIBIÇÃO DAS MENSAGENS
+         return;
+     }
 
-        if (batalha.possuiMensagens()) {
+     Golpe golpe = golpes.get(golpeSelecionado);
 
-            batalha.avancarMensagem();
+     // VERIFICAR PP
 
-            exibindoMensagens = true;
-        }
-    }
+     if (!golpe.podeUsar()) {
+
+         batalha.mensagem = "Este golpe está sem PP!";
+
+         exibindoMensagens = true;
+
+         return;
+     }
+
+     // EXECUTAR TURNO COM A IA
+
+     batalha.executarTurno(golpe);
+
+     // INICIAR EXIBIÇÃO DAS MENSAGENS
+
+     if (batalha.possuiMensagens()) {
+
+         batalha.avancarMensagem();
+
+         exibindoMensagens = true;
+     }
+ }
+
 
     // ========================================
     // DESENHAR CAIXA DE MENSAGENS
@@ -686,4 +947,146 @@ public class TelaBatalha {
             y + 185
         );
     }
+    
+
+ // ATUALIZAR ANIMAÇÃO DO HP
+
+
+
+public void update() {
+
+    if (!ativo || batalha == null) {
+        return;
+    }
+
+    // CONTADOR DA ANIMAÇÃO
+
+    contadorAnimacao++;
+
+    if (contadorAnimacao >= 60) {
+        contadorAnimacao = 0;
+    }
+
+    // IDENTIFICAR NOVO ATAQUE
+
+    if (ultimoAtaqueAnimado != batalha.contadorAtaques) {
+
+        ultimoAtaqueAnimado = batalha.contadorAtaques;
+
+        pokemonAtacando = batalha.ultimoAtacante;
+
+        tempoAnimacaoAtaque = 20;
+    }
+
+    // EXECUTAR ANIMAÇÃO DO ATAQUE
+
+    if (tempoAnimacaoAtaque > 0) {
+
+        tempoAnimacaoAtaque--;
+
+        return;
+    }
+
+    // ANIMAÇÃO DO HP
+
+    hpVisualJogador = animarHP(
+        hpVisualJogador,
+        batalha.jogador.hpAtual
+    );
+
+    hpVisualAdversario = animarHP(
+        hpVisualAdversario,
+        batalha.adversario.hpAtual
+    );
+    
+ // ANIMAÇÃO DE DERROTA DO JOGADOR
+
+    if (batalha.jogador.estaDerrotado() &&
+        hpVisualJogador <= 0) {
+
+        quedaJogador = Math.min(
+            LIMITE_QUEDA, quedaJogador + 6
+        );
+    }
+
+    // ANIMAÇÃO DE DERROTA DO ADVERSÁRIO
+
+    if (batalha.adversario.estaDerrotado() &&
+        hpVisualAdversario <= 0) {
+
+        quedaAdversario = Math.min(
+            LIMITE_QUEDA, quedaAdversario + 6
+        );
+    }
+    
+ // ANIMAR EXPERIÊNCIA APÓS A VITÓRIA
+
+    if (!batalha.ativa && batalha.vitoria &&
+        quedaAdversario >= LIMITE_QUEDA) {
+
+        animarExperiencia();
+    }
+}
+
+
+ private double animarHP(double atual, double destino) {
+
+     double velocidade = 0.25;
+
+     if (atual > destino) {
+
+         return Math.max(destino, atual - velocidade);
+
+     } else if (atual < destino) {
+
+         return Math.min(destino, atual + velocidade);
+     }
+
+     return atual;
+ }
+ 
+
+//ANIMAR BARRA DE EXPERIÊNCIA
+
+private void animarExperiencia() {
+
+  Pokemon jogador = batalha.jogador;
+
+  // VELOCIDADE DA ANIMAÇÃO
+
+  double velocidadeXP = 5.0;
+
+  // VERIFICAR SUBIDA DE NÍVEL
+
+  if (nivelVisual < jogador.nivel) {
+
+      int xpNecessario = nivelVisual * 100;
+
+      xpVisual = Math.min(
+          xpNecessario,
+          xpVisual + velocidadeXP
+      );
+
+      if (xpVisual >= xpNecessario) {
+
+          nivelVisual++;
+
+          xpVisual = 0;
+      }
+
+      return;
+  }
+
+  // ATUALIZAR EXPERIÊNCIA RESTANTE
+
+  if (xpVisual < jogador.experiencia) {
+
+      xpVisual = Math.min(
+          jogador.experiencia,
+          xpVisual + velocidadeXP
+      );
+  }
+}
+
+
 }

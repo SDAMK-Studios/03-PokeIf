@@ -22,6 +22,13 @@ public class CalculadoraDano {
             golpe.tipo,
             defensor.tipo
         );
+        
+     // STRUGGLE IGNORA VANTAGENS E IMUNIDADES
+
+        if (golpe.nome.equals("struggle")) {
+
+            efetividade = 1.0;
+        }
 
         // IMUNIDADE
 
@@ -42,6 +49,14 @@ public class CalculadoraDano {
                 break;
             }
         }
+        
+     // STRUGGLE NÃO RECEBE BÔNUS STAB
+
+        if (golpe.nome.equals("struggle")) {
+
+            stab = 1.0;
+        }
+        
 
         // ATRIBUTOS
         int ataque = atacante.getAtaqueBatalha();
