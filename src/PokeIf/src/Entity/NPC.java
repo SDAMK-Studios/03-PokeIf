@@ -16,6 +16,9 @@ public class NPC extends Entity {
     public String nome;
     public int mapa;
     public int npcSize = 72;
+    
+ // SISTEMA DE DIÁLOGOS
+    public String mensagem = "Olá, Felipe!";
 
     // CONSTRUTOR GENÉRICO DOS NPCs
 
@@ -75,6 +78,12 @@ public class NPC extends Entity {
 
             e.printStackTrace();
         }
+    }
+    
+ // DEFINIR DIÁLOGO
+    public void definirDialogo(String mensagem) {
+
+        this.mensagem = mensagem;
     }
 
     // DESENHAR NPC

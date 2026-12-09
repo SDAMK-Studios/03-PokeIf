@@ -5,6 +5,13 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
 public class KeyHandler implements KeyListener {
+	
+	PainelDeJogo pj;
+
+	public KeyHandler(PainelDeJogo pj) {
+
+	    this.pj = pj;
+	}
 
     // Movimentação
     public boolean upPressed, downPressed, leftPressed, rightPressed;
@@ -25,6 +32,16 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+        
+     // SELEÇÃO DO POKÉMON INICIAL
+
+        if (pj.selecaoPokemon != null &&
+            pj.selecaoPokemon.ativo) {
+
+            pj.selecaoPokemon.controlar(code);
+
+            return;
+        }
 
         // MOVIMENTAÇÃO
 

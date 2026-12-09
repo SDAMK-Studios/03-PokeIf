@@ -7,11 +7,12 @@
 		<item key="SmartImportRootWizardPage.STORE_CONFIGURE_NATURES" value="true"/>
 		<item key="SmartImportRootWizardPage.STORE_SKIP_DOT_FOLDERS" value="true"/>
 		<list key="org.eclipse.ui.internal.wizards.datatransfer.SmartImportRootWizardPage.knownSources">
+			<item value="C:\Users\aluno\Desktop\Gaspar\03-PokeIf\03-PokeIf-main\src\PokeIf"/>
 			<item value="C:\Users\Diogo\Desktop\IFCE\POO\Trabalho final\03-PokeIf\src"/>
 			<item value="C:\Users\Diogo\Desktop\IFCE\POO\Trabalho final\03-PokeIf\src\PokeIf"/>
 		</list>
 		<section name="SmartImportWizard.dialogBounds">
-			<item key="DIALOG_X_ORIGIN" value="249"/>
+			<item key="DIALOG_X_ORIGIN" value="104"/>
 			<item key="DIALOG_Y_ORIGIN" value="8"/>
 			<item key="DIALOG_WIDTH" value="885"/>
 			<item key="DIALOG_HEIGHT" value="710"/>

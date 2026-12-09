@@ -1,6 +1,6 @@
 
 package tile;
-
+import java.io.File;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -36,8 +36,9 @@ public class TileManager {
 
         try {
 
-            BufferedImage newMap = ImageIO.read(
-                getClass().getResourceAsStream(filePath)
+        	BufferedImage newMap = ImageIO.read(
+        		    new File("res" + filePath)
+        		
             );
 
             if (newMap == null) {

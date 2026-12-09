@@ -1,6 +1,8 @@
 
 package Principal;
 import Entity.GerenciadorNPC;
+import Pokemon.EquipePokemon;
+import Pokemon.SelecaoPokemon;
 import Entity.NPC;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -47,9 +49,16 @@ import tile.TileManager;
 
     public TileManager tileM = new TileManager(this);
 
-    KeyHandler KeyH = new KeyHandler();
+    KeyHandler KeyH = new KeyHandler(this);
 
     Thread gameThread;
+    
+    
+ // SISTEMA DE POKÉMON
+
+    public EquipePokemon equipePokemon = new EquipePokemon();
+
+    public SelecaoPokemon selecaoPokemon;
 
     public CollisionChecker cChecker = new CollisionChecker(this);
 
@@ -60,6 +69,9 @@ import tile.TileManager;
     public GerenciadorNPC gerenciadorNPC =
     	    new GerenciadorNPC(this);
 
+ // SISTEMA DE DIÁLOGOS
+    public Dialogo dialogo = new Dialogo(this);
+    
     // SISTEMA DE CATRACA
 
     public Catraca catraca = new Catraca(tileM.mapScale);
@@ -83,6 +95,19 @@ import tile.TileManager;
         this.setFocusable(true);
 
         cChecker.loadMap001Collisions();
+        
+     // INICIALIZAR SELEÇÃO DO POKÉMON
+
+        try {
+
+            selecaoPokemon = new SelecaoPokemon(equipePokemon);
+
+        } catch (Exception e) {
+
+            System.err.println("Erro ao carregar os Pokémon iniciais.");
+
+            e.printStackTrace();
+        }
     }
 
     // INICIALIZAÇÃO DO JOGO
@@ -146,6 +171,27 @@ import tile.TileManager;
     // ATUALIZAÇÃO DO JOGO
 
     public void update() {
+    	
+    	// VERIFICAR SE O JOGADOR ESCOLHEU O POKÉMON
+
+    	if (selecaoPokemon == null || selecaoPokemon.ativo) {
+
+    	    return;
+    	}
+    	
+    	// CONTROLE DE DIÁLOGO ABERTO
+
+    	if (dialogo.ativo) {
+
+    	    if (KeyH.interactPressed) {
+
+    	        dialogo.fechar();
+
+    	        KeyH.interactPressed = false;
+    	    }
+
+    	    return;
+    	}
 
         // TROCA DE MAPAS
 
@@ -216,43 +262,59 @@ import tile.TileManager;
 
         KeyH.mapToLoad = 0;
 
-        // INTERAÇÃO COM A CATRACA
 
-        if (KeyH.interactPressed) {
+     // INTERAÇÃO COM CATRACAS E NPCs
 
-            KeyH.interactPressed = false;
+     if (KeyH.interactPressed) {
 
-            if (mapaAtual == 2) {
+         KeyH.interactPressed = false;
 
-                Rectangle areaJogador = new Rectangle(
+         Rectangle areaJogador = new Rectangle(
+             player.worldX + player.solidArea.x,
+             player.worldY + player.solidArea.y,
+             player.solidArea.width,
+             player.solidArea.height
+         );
 
-                    player.worldX + player.solidArea.x,
+         // PRIORIDADE PARA A CATRACA
 
-                    player.worldY + player.solidArea.y,
+         if (mapaAtual == 2
+                 && catraca.estaProximo(areaJogador)
+                 && !catraca.isEntradaLiberada()) {
 
-                    player.solidArea.width,
+             catraca.solicitarSenha();
 
-                    player.solidArea.height
-                );
+             KeyH.upPressed = false;
+             KeyH.downPressed = false;
+             KeyH.leftPressed = false;
+             KeyH.rightPressed = false;
+             KeyH.interactPressed = false;
 
-                if (catraca.estaProximo(areaJogador)
-                        && !catraca.isEntradaLiberada()) {
+             requestFocusInWindow();
 
-                    catraca.solicitarSenha();
+         } else {
 
-                    // Evita movimentação involuntária
+             // INTERAÇÃO COM NPCs
 
-                    KeyH.upPressed = false;
-                    KeyH.downPressed = false;
-                    KeyH.leftPressed = false;
-                    KeyH.rightPressed = false;
+             NPC npc = gerenciadorNPC.buscarNPCProximo();
 
-                    KeyH.interactPressed = false;
+             if (npc != null) {
 
-                    requestFocusInWindow();
-                }
-            }
-        }
+                 dialogo.abrir(
+                     npc.nome,
+                     npc.mensagem
+                 );
+
+                 KeyH.upPressed = false;
+                 KeyH.downPressed = false;
+                 KeyH.leftPressed = false;
+                 KeyH.rightPressed = false;
+
+                 return;
+             }
+         }
+     }
+
 
      // Atualização do jogador
         player.update();
@@ -268,6 +330,8 @@ import tile.TileManager;
 
 
 
+
+
 @Override
 protected void paintComponent(Graphics g) {
 
@@ -275,17 +339,44 @@ protected void paintComponent(Graphics g) {
 
     Graphics2D g2 = (Graphics2D) g.create();
 
-    // Desenhar mapa
-    tileM.draw(g2);
+    // TELA DE SELEÇÃO DO POKÉMON
 
-    // Desenhar todos os NPCs
-    gerenciadorNPC.draw(g2);
+    if (selecaoPokemon == null) {
 
-    // Desenhar Felipe
-    player.draw(g2);
+        g2.setColor(Color.WHITE);
+
+        g2.drawString(
+            "Erro ao carregar Pokémon. Verifique a conexão.",
+            50, 100
+        );
+
+    } else if (selecaoPokemon.ativo) {
+
+        selecaoPokemon.draw(
+            g2,
+            screenWidth,
+            screenHeight
+        );
+
+    } else {
+
+        // MAPA
+
+        tileM.draw(g2);
+
+        // NPCs
+
+        gerenciadorNPC.draw(g2);
+
+        // FELIPE
+
+        player.draw(g2);
+
+        // DIÁLOGOS
+
+        dialogo.draw(g2);
+    }
 
     g2.dispose();
 }
-
-
 }

@@ -1,6 +1,6 @@
 
 package Entity;
-
+import java.awt.Rectangle;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +33,12 @@ public class GerenciadorNPC {
 	     // =====================================
 	
 	     npcs.add(pj.tioRecepcao);
+	     
+	     pj.tioRecepcao.definirDialogo(
+	    		    "Olá, Felipe! Seja bem-vindo ao IFCE!\n" +
+	    		    "Para passar pela catraca, você precisa da senha.\n" +
+	    		    "Ela está com o Professor Igor Pain. Derrote-o para consegui-la!"
+	    		);
 
 	     adicionarNPC("Aluno com óculos", 2,
 	         120, 380, "sprite-1-5.png");
@@ -135,7 +141,45 @@ public class GerenciadorNPC {
 
      // Aumentar área de colisão
         npc.solidArea.setBounds(-8, -16, 64, 64);
+     
+        
+        switch (nome) {
 
+        case "Aluno com óculos":
+            npc.definirDialogo(
+                "Olá, Felipe! Já explorou o campus?"
+            );
+            break;
+
+        case "Aluna 01":
+            npc.definirDialogo(
+                "Bem-vindo ao IFCE!\n" +
+                "Boa sorte na sua jornada!"
+            );
+            break;
+
+        case "Aluno com boné":
+            npc.definirDialogo(
+                "Ouvi dizer que o primeiro chefe possui\n" +
+                "a senha da catraca."
+            );
+            break;
+
+        case "Servidor do IFCE":
+            npc.definirDialogo(
+                "Você precisa de autorização para entrar.\n" +
+                "Converse com o Tio da recepção."
+            );
+            break;
+
+        default:
+            npc.definirDialogo(
+                "Olá, Felipe!\n" +
+                "Já visitou o laboratório de informática?"
+            );
+            break;
+    }   
+        
      npcs.add(npc);
     }
 
@@ -159,6 +203,81 @@ public class GerenciadorNPC {
 
         npcs.add(aluno);
     }
+    
+
+ // =====================================
+ // BUSCAR NPC PRÓXIMO
+ // =====================================
+
+ public NPC buscarNPCProximo() {
+
+     Rectangle areaJogador = new Rectangle(
+         pj.player.worldX + pj.player.solidArea.x,
+         pj.player.worldY + pj.player.solidArea.y,
+         pj.player.solidArea.width,
+         pj.player.solidArea.height
+     );
+
+     NPC maisProximo = null;
+
+     double menorDistancia = Double.MAX_VALUE;
+
+     for (NPC npc : npcs) {
+
+         // Ignorar NPCs de outros mapas
+         if (npc.mapa != pj.mapaAtual) {
+             continue;
+         }
+
+         // Ignorar NPCs sem imagem
+         if (npc.down1 == null) {
+             continue;
+         }
+
+         Rectangle areaInteracao;
+
+         // TIO DA RECEPÇÃO
+         if (npc == pj.tioRecepcao) {
+
+             areaInteracao = new Rectangle(
+                 96, 288, 240, 64
+             );
+
+         } else {
+
+             // DEMAIS NPCs
+
+             areaInteracao = new Rectangle(
+                 npc.worldX + npc.solidArea.x,
+                 npc.worldY + npc.solidArea.y,
+                 npc.solidArea.width,
+                 npc.solidArea.height
+             );
+
+             areaInteracao.grow(24, 24);
+         }
+
+         // Verificar proximidade
+
+         if (areaJogador.intersects(areaInteracao)) {
+
+             double distancia = Math.hypot(
+                 pj.player.worldX - npc.worldX,
+                 pj.player.worldY - npc.worldY
+             );
+
+             if (distancia < menorDistancia) {
+
+                 menorDistancia = distancia;
+
+                 maisProximo = npc;
+             }
+         }
+     }
+
+     return maisProximo;
+ }
+
 
     // =====================================
     // DESENHAR NPCs
