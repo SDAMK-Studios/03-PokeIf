@@ -221,6 +221,14 @@ public class Pokemon {
         recuperarVida();
         recuperarGolpes();
     }
+    
+ // MODIFICADORES TEMPORÁRIOS DE BATALHA
+
+    public int estagioAtaque = 0;
+    public int estagioDefesa = 0;
+    public int estagioPrecisao = 0;
+
+    public boolean comSemente = false;
 
 
 public static void main(String[] args) {
@@ -366,5 +374,60 @@ public static void main(String[] args) {
 
      return true;
  }
+ 
+
+//CALCULAR MULTIPLICADOR DE ATRIBUTO
+
+private double multiplicadorEstagio(int estagio) {
+
+  if (estagio >= 0) {
+
+      return (2.0 + estagio) / 2.0;
+  }
+
+  return 2.0 / (2.0 - estagio);
+}
+
+//ATAQUE DURANTE A BATALHA
+
+public int getAtaqueBatalha() {
+
+  return Math.max(1, (int) (
+      ataque * multiplicadorEstagio(estagioAtaque)
+  ));
+}
+
+//DEFESA DURANTE A BATALHA
+
+public int getDefesaBatalha() {
+
+  return Math.max(1, (int) (
+      defesa * multiplicadorEstagio(estagioDefesa)
+  ));
+}
+
+//PRECISÃO DURANTE A BATALHA
+
+public double getMultiplicadorPrecisao() {
+
+  if (estagioPrecisao >= 0) {
+
+      return (3.0 + estagioPrecisao) / 3.0;
+  }
+
+  return 3.0 / (3.0 - estagioPrecisao);
+}
+
+//LIMPAR EFEITOS DA BATALHA
+
+public void resetarStatusBatalha() {
+
+  estagioAtaque = 0;
+  estagioDefesa = 0;
+  estagioPrecisao = 0;
+
+  comSemente = false;
+}
+
 
 }

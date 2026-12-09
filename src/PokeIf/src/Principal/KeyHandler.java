@@ -27,8 +27,12 @@ public class KeyHandler implements KeyListener {
     // MENU POKÉMON
 
     private boolean pHeld = false;
-    
     private boolean gHeld = false;
+
+    // CONTROLES DE BATALHA
+
+    private boolean bHeld = false;
+    private boolean enterHeld = false;
 
     // TROCA DE MAPAS
 
@@ -47,12 +51,61 @@ public class KeyHandler implements KeyListener {
         // SELEÇÃO DO POKÉMON INICIAL
 
         if (pj.selecaoPokemon == null) {
+
             return;
         }
 
         if (pj.selecaoPokemon.ativo) {
 
             pj.selecaoPokemon.controlar(code);
+
+            return;
+        }
+
+        // CONTROLES DURANTE A BATALHA
+
+        if (pj.telaBatalha.ativo) {
+
+            if (code == KeyEvent.VK_E) {
+
+                if (!eHeld) {
+
+                    eHeld = true;
+
+                    pj.telaBatalha.controlar(code);
+                }
+
+            } else if (code == KeyEvent.VK_ENTER) {
+
+                if (!enterHeld) {
+
+                    enterHeld = true;
+
+                    pj.telaBatalha.controlar(code);
+                }
+
+            } else {
+
+                pj.telaBatalha.controlar(code);
+            }
+
+            return;
+        }
+
+        // INICIAR BATALHA DE TESTE
+
+        if (code == KeyEvent.VK_B) {
+
+            if (!bHeld) {
+
+                bHeld = true;
+
+                if (!pj.menuPokemon.ativo &&
+                    !pj.dialogo.ativo) {
+
+                    pj.iniciarBatalhaTeste();
+                }
+            }
 
             return;
         }
@@ -69,7 +122,7 @@ public class KeyHandler implements KeyListener {
 
                     pj.menuPokemon.alternar();
 
-                    // Limpar comandos anteriores
+                    // LIMPAR COMANDOS ANTERIORES
 
                     upPressed = false;
                     downPressed = false;
@@ -77,6 +130,7 @@ public class KeyHandler implements KeyListener {
                     rightPressed = false;
 
                     interactPressed = false;
+
                     mapToLoad = 0;
                 }
             }
@@ -84,7 +138,7 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-     // CONTROLES DO MENU POKÉMON
+        // CONTROLES DO MENU POKÉMON
 
         if (pj.menuPokemon.ativo) {
 
@@ -96,7 +150,6 @@ public class KeyHandler implements KeyListener {
             }
 
             return;
-        
         }
 
         // CONTROLE DURANTE DIÁLOGOS
@@ -106,6 +159,7 @@ public class KeyHandler implements KeyListener {
             if (code == KeyEvent.VK_E && !eHeld) {
 
                 interactPressed = true;
+
                 eHeld = true;
             }
 
@@ -115,18 +169,22 @@ public class KeyHandler implements KeyListener {
         // MOVIMENTAÇÃO
 
         if (code == KeyEvent.VK_W) {
+
             upPressed = true;
         }
 
         if (code == KeyEvent.VK_S) {
+
             downPressed = true;
         }
 
         if (code == KeyEvent.VK_A) {
+
             leftPressed = true;
         }
 
         if (code == KeyEvent.VK_D) {
+
             rightPressed = true;
         }
 
@@ -135,24 +193,29 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_E && !eHeld) {
 
             interactPressed = true;
+
             eHeld = true;
         }
 
         // TROCA DE MAPAS
 
         if (code == KeyEvent.VK_1) {
+
             mapToLoad = 1;
         }
 
         if (code == KeyEvent.VK_2) {
+
             mapToLoad = 2;
         }
 
         if (code == KeyEvent.VK_3) {
+
             mapToLoad = 3;
         }
 
         if (code == KeyEvent.VK_4) {
+
             mapToLoad = 4;
         }
     }
@@ -162,33 +225,57 @@ public class KeyHandler implements KeyListener {
 
         int code = e.getKeyCode();
 
+        // MOVIMENTAÇÃO
+
         if (code == KeyEvent.VK_W) {
+
             upPressed = false;
         }
 
         if (code == KeyEvent.VK_S) {
+
             downPressed = false;
         }
 
         if (code == KeyEvent.VK_A) {
+
             leftPressed = false;
         }
 
         if (code == KeyEvent.VK_D) {
+
             rightPressed = false;
         }
 
+        // INTERAÇÃO
+
         if (code == KeyEvent.VK_E) {
+
             eHeld = false;
         }
 
+        // MENU POKÉMON
+
         if (code == KeyEvent.VK_P) {
+
             pHeld = false;
         }
-        
+
         if (code == KeyEvent.VK_G) {
 
             gHeld = false;
+        }
+
+        // BATALHA
+
+        if (code == KeyEvent.VK_B) {
+
+            bHeld = false;
+        }
+
+        if (code == KeyEvent.VK_ENTER) {
+
+            enterHeld = false;
         }
     }
 }

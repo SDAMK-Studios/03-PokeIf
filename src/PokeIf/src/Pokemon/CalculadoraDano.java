@@ -1,0 +1,108 @@
+
+package Pokemon;
+
+public class CalculadoraDano {
+
+    public static int calcularDano(
+            Pokemon atacante,
+            Pokemon defensor,
+            Golpe golpe) {
+
+        // GOLPES DE STATUS NÃO CAUSAM DANO DIRETO
+
+        if (golpe.poder <= 0 ||
+            golpe.categoria.equals("status")) {
+
+            return 0;
+        }
+
+        // CALCULAR EFETIVIDADE
+
+        double efetividade = Efetividade.calcular(
+            golpe.tipo,
+            defensor.tipo
+        );
+
+        // IMUNIDADE
+
+        if (efetividade == 0) {
+            return 0;
+        }
+
+        // BÔNUS DE MESMO TIPO (STAB)
+
+        double stab = 1.0;
+
+        for (String tipo : atacante.tipo.split("/")) {
+
+            if (tipo.trim().equalsIgnoreCase(golpe.tipo)) {
+
+                stab = 1.5;
+
+                break;
+            }
+        }
+
+        // ATRIBUTOS
+        int ataque = atacante.getAtaqueBatalha();
+        int defesa = defensor.getDefesaBatalha();
+
+        // FÓRMULA DE DANO
+
+        double danoBase =
+            ((2.0 * atacante.nivel / 5 + 2)
+            * golpe.poder * ataque / defesa)
+            / 50 + 2;
+
+        // VARIAÇÃO ALEATÓRIA ENTRE 85% E 100%
+
+        double aleatorio = 0.85 + Math.random() * 0.15;
+
+        // DANO FINAL
+
+        int dano = (int) (
+            danoBase * stab * efetividade * aleatorio
+        );
+
+        return Math.max(1, dano);
+    }
+
+    // TESTE DE DANO
+
+    public static void main(String[] args) {
+
+        try {
+
+            Pokemon atacante =
+                PokemonAPI.buscarPokemon("charmander");
+
+            Pokemon defensor =
+                PokemonAPI.buscarPokemon("bulbasaur");
+
+            Golpe golpe =
+                PokemonAPI.buscarGolpe("ember");
+
+            int dano = calcularDano(
+                atacante, defensor, golpe
+            );
+
+            System.out.println("Atacante: " + atacante.nome);
+
+            System.out.println("Defensor: " + defensor.nome);
+
+            System.out.println("Golpe: " + golpe.nome);
+
+            System.out.println("Dano: " + dano);
+
+            System.out.println("Efetividade: "
+                + Efetividade.calcular(
+                    golpe.tipo, defensor.tipo
+                )
+            );
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+        }
+    }
+}

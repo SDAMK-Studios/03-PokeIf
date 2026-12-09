@@ -9,6 +9,9 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import Pokemon.Pokemon;
+import Pokemon.PokemonAPI;
+import Pokemon.TelaBatalha;
 
 import javax.swing.JPanel;
 
@@ -59,6 +62,8 @@ import tile.TileManager;
     public EquipePokemon equipePokemon = new EquipePokemon();
  // MENU DA EQUIPE POKÉMON
 
+    public TelaBatalha telaBatalha = new TelaBatalha();
+    
     public MenuPokemon menuPokemon =
         new MenuPokemon(equipePokemon);
 
@@ -176,6 +181,12 @@ import tile.TileManager;
  // ATUALIZAÇÃO DO JOGO
 
  public void update() {
+	 
+	// PAUSAR EXPLORAÇÃO DURANTE A BATALHA
+
+	 if (telaBatalha.ativo) {
+	     return;
+	 }
 
      // VERIFICAR SE O JOGADOR ESCOLHEU O POKÉMON
 
@@ -345,6 +356,23 @@ protected void paintComponent(Graphics g) {
     super.paintComponent(g);
 
     Graphics2D g2 = (Graphics2D) g.create();
+    
+
+ // DESENHAR TELA DE BATALHA
+
+ if (telaBatalha.ativo) {
+
+     telaBatalha.draw(
+         g2,
+         screenWidth,
+         screenHeight
+     );
+
+     g2.dispose();
+
+     return;
+ }
+
 
     // ERRO NO CARREGAMENTO
 
@@ -392,4 +420,46 @@ protected void paintComponent(Graphics g) {
 
     g2.dispose();
 }
+
+
+//INICIAR BATALHA DE TESTE
+
+public void iniciarBatalhaTeste() {
+
+ if (telaBatalha.ativo) {
+     return;
+ }
+
+ Pokemon jogador = equipePokemon.getPokemonPrincipal();
+
+ if (jogador == null) {
+     return;
+ }
+
+ try {
+
+     Pokemon adversario =
+         PokemonAPI.buscarPokemon("bulbasaur");
+
+     PokemonAPI.carregarGolpesIniciais(adversario);
+
+     jogador.recuperarTudo();
+
+     telaBatalha.iniciar(jogador, adversario);
+
+     // INTERROMPER MOVIMENTAÇÃO
+
+     KeyH.upPressed = false;
+     KeyH.downPressed = false;
+     KeyH.leftPressed = false;
+     KeyH.rightPressed = false;
+     KeyH.interactPressed = false;
+     KeyH.mapToLoad = 0;
+
+ } catch (Exception e) {
+
+     e.printStackTrace();
+ }
+}
+
 }
