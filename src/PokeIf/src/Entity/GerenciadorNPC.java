@@ -31,14 +31,11 @@ public class GerenciadorNPC {
 	     // =====================================
 	     // MAP002 - RECEPÇÃO
 	     // =====================================
-	
-	     npcs.add(pj.tioRecepcao);
-	     
-	     pj.tioRecepcao.definirDialogo(
-	    		    "Olá, Felipe! Seja bem-vindo ao IFCE!\n" +
-	    		    "Para passar pela catraca, você precisa da senha.\n" +
-	    		    "Ela está com o Professor Igor Pain. Derrote-o para consegui-la!"
-	    		);
+     // Adiciona o Tio da Recepção ao mapa.
+     // Seu diálogo é controlado dinamicamente
+     // pelo método getDialogo() da classe NPC.
+
+     npcs.add(pj.tioRecepcao);
 
 	     adicionarNPC("Aluno com óculos", 2,
 	         120, 380, "sprite-1-5.png");
@@ -56,13 +53,10 @@ public class GerenciadorNPC {
         // MAP003 - CORREDOR DE SALAS
         // =====================================
 
-        // Parte superior do corredor
+	  // Aluno 01 transferido para a posição da Aluna 02
 
-        adicionarNPC("Aluno 01", 3,
-            200, 180, "sprite-1-1.png");
-
-        adicionarNPC("Aluna 02", 3,
-            400, 180, "sprite-2-5.png");
+	     adicionarNPC("Aluno 01", 3,
+	         400, 180, "sprite-1-1.png");
 
         adicionarNPC("Aluno 03", 3,
             880, 180, "sprite-3-1.png");

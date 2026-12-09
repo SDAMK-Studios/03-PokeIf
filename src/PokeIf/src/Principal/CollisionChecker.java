@@ -4,6 +4,7 @@ import Entity.NPC;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import Entity.NPCChefe;
 
 import Entity.Entity;
 
@@ -147,7 +148,42 @@ public class CollisionChecker {
 	  }
 
 	
-	        
+	     
+
+	// =====================================
+	// COLISÃO COM OS CHEFES
+	// V7.4.0
+	// =====================================
+
+	if (entity == pj.player &&
+	    pj.gerenciadorNPCChefes != null) {
+
+	    // Percorre os quatro chefes cadastrados
+	    for (NPCChefe npc :
+	         pj.gerenciadorNPCChefes.getChefes()) {
+
+	        // Ignora chefes invisíveis
+	        // ou localizados em outros mapas
+	        if (!npc.estaNoMapaAtual()) {
+
+	            continue;
+	        }
+
+	        // Obtém a área de colisão do chefe
+	        Rectangle chefeArea =
+	            npc.getAreaColisao();
+
+	        // Impede Felipe de atravessar o chefe
+	        if (nextArea.intersects(chefeArea)) {
+
+	            entity.collisionOn = true;
+
+	            return;
+	        }
+	    }
+	}
+
+	  
         // SISTEMA DE CATRACAS DO MAP002
 
         if (pj.mapaAtual == 2 && entity == pj.player) {
