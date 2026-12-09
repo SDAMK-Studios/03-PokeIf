@@ -1,5 +1,5 @@
-
 package Principal;
+import Pokemon.MenuPokemon;
 import Entity.GerenciadorNPC;
 import Pokemon.EquipePokemon;
 import Pokemon.SelecaoPokemon;
@@ -57,6 +57,10 @@ import tile.TileManager;
  // SISTEMA DE POKÉMON
 
     public EquipePokemon equipePokemon = new EquipePokemon();
+ // MENU DA EQUIPE POKÉMON
+
+    public MenuPokemon menuPokemon =
+        new MenuPokemon(equipePokemon);
 
     public SelecaoPokemon selecaoPokemon;
 
@@ -168,100 +172,99 @@ import tile.TileManager;
         }
     }
 
-    // ATUALIZAÇÃO DO JOGO
 
-    public void update() {
-    	
-    	// VERIFICAR SE O JOGADOR ESCOLHEU O POKÉMON
+ // ATUALIZAÇÃO DO JOGO
 
-    	if (selecaoPokemon == null || selecaoPokemon.ativo) {
+ public void update() {
 
-    	    return;
-    	}
-    	
-    	// CONTROLE DE DIÁLOGO ABERTO
+     // VERIFICAR SE O JOGADOR ESCOLHEU O POKÉMON
 
-    	if (dialogo.ativo) {
+     if (selecaoPokemon == null || selecaoPokemon.ativo) {
+         return;
+     }
 
-    	    if (KeyH.interactPressed) {
+     // BLOQUEAR MOVIMENTAÇÃO COM MENU POKÉMON ABERTO
 
-    	        dialogo.fechar();
+     if (menuPokemon.ativo) {
+         return;
+     }
 
-    	        KeyH.interactPressed = false;
-    	    }
+     // CONTROLE DE DIÁLOGO ABERTO
 
-    	    return;
-    	}
+     if (dialogo.ativo) {
 
-        // TROCA DE MAPAS
+         if (KeyH.interactPressed) {
 
-        if (KeyH.mapToLoad != 0) {
+             dialogo.fechar();
 
-            catraca.bloquearEntrada();
-        }
+             KeyH.interactPressed = false;
+         }
 
-        switch (KeyH.mapToLoad) {
+         return;
+     }
 
-            case 1:
+     // TROCA DE MAPAS
 
-                mapaAtual = 1;
+     if (KeyH.mapToLoad != 0) {
 
-                tileM.loadMap("/maps/Map001.png");
+         catraca.bloquearEntrada();
+     }
 
-                cChecker.loadMap001Collisions();
+     switch (KeyH.mapToLoad) {
 
-                player.setDefaultValues();
+         case 1:
 
-                break;
+             mapaAtual = 1;
 
-            case 2:
+             tileM.loadMap("/maps/Map001.png");
 
-                mapaAtual = 2;
+             cChecker.loadMap001Collisions();
 
-                tileM.loadMap("/maps/Map002.png");
+             player.setDefaultValues();
 
-                cChecker.loadMap002Collisions();
+             break;
 
-                player.worldX = 552;
-                player.worldY = 960;
+         case 2:
 
-                break;
+             mapaAtual = 2;
 
+             tileM.loadMap("/maps/Map002.png");
 
-			case 3:
-			
-			    mapaAtual = 3;
-			
-			    tileM.loadMap("/maps/Map003.png");
-			
-			    cChecker.loadMap003Collisions();
-			
-			    // Posição inicial do Felipe
-			    player.worldX = 792;
-			    player.worldY = 320;
-			
-			    break;
+             cChecker.loadMap002Collisions();
 
+             player.worldX = 552;
+             player.worldY = 960;
 
+             break;
 
-			case 4:
-			
-			    mapaAtual = 4;
-			
-			    tileM.loadMap("/maps/Map004.png");
-			
-			    cChecker.loadMap004Collisions();
-			
-			    // Posição inicial do Felipe
-			    player.worldX = 648;
-			    player.worldY = 336;
-			
-			    break;
+         case 3:
 
-        }
+             mapaAtual = 3;
 
-        KeyH.mapToLoad = 0;
+             tileM.loadMap("/maps/Map003.png");
 
+             cChecker.loadMap003Collisions();
+
+             player.worldX = 792;
+             player.worldY = 320;
+
+             break;
+
+         case 4:
+
+             mapaAtual = 4;
+
+             tileM.loadMap("/maps/Map004.png");
+
+             cChecker.loadMap004Collisions();
+
+             player.worldX = 648;
+             player.worldY = 336;
+
+             break;
+     }
+
+     KeyH.mapToLoad = 0;
 
      // INTERAÇÃO COM CATRACAS E NPCs
 
@@ -270,9 +273,13 @@ import tile.TileManager;
          KeyH.interactPressed = false;
 
          Rectangle areaJogador = new Rectangle(
+
              player.worldX + player.solidArea.x,
+
              player.worldY + player.solidArea.y,
+
              player.solidArea.width,
+
              player.solidArea.height
          );
 
@@ -315,18 +322,18 @@ import tile.TileManager;
          }
      }
 
+     // ATUALIZAÇÃO DO JOGADOR
 
-     // Atualização do jogador
-        player.update();
+     player.update();
 
-        // Verificação de transições entre mapas
-        transicao.verificarTransicao();
+     // VERIFICAÇÃO DE TRANSIÇÕES ENTRE MAPAS
 
-        // Atualização da câmera
-        tileM.updateCamera();
-    }
+     transicao.verificarTransicao();
 
-    // DESENHO DO JOGO
+     // ATUALIZAÇÃO DA CÂMERA
+
+     tileM.updateCamera();
+ }
 
 
 
@@ -339,7 +346,7 @@ protected void paintComponent(Graphics g) {
 
     Graphics2D g2 = (Graphics2D) g.create();
 
-    // TELA DE SELEÇÃO DO POKÉMON
+    // ERRO NO CARREGAMENTO
 
     if (selecaoPokemon == null) {
 
@@ -350,6 +357,8 @@ protected void paintComponent(Graphics g) {
             50, 100
         );
 
+    // SELEÇÃO DO POKÉMON INICIAL
+
     } else if (selecaoPokemon.ativo) {
 
         selecaoPokemon.draw(
@@ -358,21 +367,25 @@ protected void paintComponent(Graphics g) {
             screenHeight
         );
 
-    } else {
+    // MENU DA EQUIPE
 
-        // MAPA
+    } else if (menuPokemon.ativo) {
+
+        menuPokemon.draw(
+            g2,
+            screenWidth,
+            screenHeight
+        );
+
+    // EXPLORAÇÃO NORMAL
+
+    } else {
 
         tileM.draw(g2);
 
-        // NPCs
-
         gerenciadorNPC.draw(g2);
 
-        // FELIPE
-
         player.draw(g2);
-
-        // DIÁLOGOS
 
         dialogo.draw(g2);
     }

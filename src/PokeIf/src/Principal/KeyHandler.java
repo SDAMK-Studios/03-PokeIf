@@ -5,22 +5,31 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
 public class KeyHandler implements KeyListener {
-	
-	PainelDeJogo pj;
 
-	public KeyHandler(PainelDeJogo pj) {
+    PainelDeJogo pj;
 
-	    this.pj = pj;
-	}
+    public KeyHandler(PainelDeJogo pj) {
 
-    // Movimentação
-    public boolean upPressed, downPressed, leftPressed, rightPressed;
+        this.pj = pj;
+    }
 
-    // Interação
+    // MOVIMENTAÇÃO
+
+    public boolean upPressed, downPressed,
+                   leftPressed, rightPressed;
+
+    // INTERAÇÃO
+
     public boolean interactPressed = false;
+
     private boolean eHeld = false;
 
-    // Troca de mapas
+    // MENU POKÉMON
+
+    private boolean pHeld = false;
+
+    // TROCA DE MAPAS
+
     public int mapToLoad = 0;
 
     @Override
@@ -32,13 +41,63 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
-        
-     // SELEÇÃO DO POKÉMON INICIAL
 
-        if (pj.selecaoPokemon != null &&
-            pj.selecaoPokemon.ativo) {
+        // SELEÇÃO DO POKÉMON INICIAL
+
+        if (pj.selecaoPokemon == null) {
+            return;
+        }
+
+        if (pj.selecaoPokemon.ativo) {
 
             pj.selecaoPokemon.controlar(code);
+
+            return;
+        }
+
+        // MENU DA EQUIPE POKÉMON
+
+        if (code == KeyEvent.VK_P) {
+
+            if (!pHeld) {
+
+                pHeld = true;
+
+                if (!pj.dialogo.ativo) {
+
+                    pj.menuPokemon.alternar();
+
+                    // Limpar comandos anteriores
+
+                    upPressed = false;
+                    downPressed = false;
+                    leftPressed = false;
+                    rightPressed = false;
+
+                    interactPressed = false;
+                    mapToLoad = 0;
+                }
+            }
+
+            return;
+        }
+
+        // BLOQUEAR CONTROLES COM MENU ABERTO
+
+        if (pj.menuPokemon.ativo) {
+
+            return;
+        }
+
+        // CONTROLE DURANTE DIÁLOGOS
+
+        if (pj.dialogo.ativo) {
+
+            if (code == KeyEvent.VK_E && !eHeld) {
+
+                interactPressed = true;
+                eHeld = true;
+            }
 
             return;
         }
@@ -61,9 +120,10 @@ public class KeyHandler implements KeyListener {
             rightPressed = true;
         }
 
-        // INTERAÇÃO COM A CATRACA
+        // INTERAÇÃO COM CATRACAS E NPCs
 
         if (code == KeyEvent.VK_E && !eHeld) {
+
             interactPressed = true;
             eHeld = true;
         }
@@ -110,6 +170,10 @@ public class KeyHandler implements KeyListener {
 
         if (code == KeyEvent.VK_E) {
             eHeld = false;
+        }
+
+        if (code == KeyEvent.VK_P) {
+            pHeld = false;
         }
     }
 }
