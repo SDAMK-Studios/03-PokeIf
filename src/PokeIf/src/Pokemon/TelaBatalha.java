@@ -15,6 +15,13 @@ public class TelaBatalha {
     public boolean ativo = false;
 
     private int golpeSelecionado = 0;
+    
+ // Sistema de seleção da equipe
+
+    private boolean selecionandoPokemon = false;
+
+    private int pokemonSelecionado = 0;
+    
 
     private boolean exibindoMensagens = false;
     
@@ -44,39 +51,65 @@ public class TelaBatalha {
 
     private Pokemon pokemonAtacando;
 
-    // ========================================
-    // INICIAR BATALHA
-    // ========================================
 
-    public void iniciar(Pokemon jogador,
-                        Pokemon adversario) {
-    	
-    	quedaJogador = 0;
-    	quedaAdversario = 0;
+ // ========================================
+ // INICIAR BATALHA INDIVIDUAL
+ // ========================================
 
-        batalha = new Batalha(jogador, adversario);
-        
-        xpVisual = jogador.experiencia;
+ public void iniciar(Pokemon jogador,
+                     Pokemon adversario) {
 
-        nivelVisual = jogador.nivel;
-        
-        hpVisualJogador = jogador.hpAtual;
-        hpVisualAdversario = adversario.hpAtual;
+     batalha = new Batalha(jogador, adversario);
 
-        golpeSelecionado = 0;
+     inicializarTela();
+ }
 
-        exibindoMensagens = false;
+ // ========================================
+ // INICIAR BATALHA COM EQUIPE
+ // ========================================
 
-        ativo = true;
-        
-        contadorAnimacao = 0;
-        
-        ultimoAtaqueAnimado = 0;
+ public void iniciar(EquipePokemon equipe,
+                     Pokemon adversario) {
 
-        tempoAnimacaoAtaque = 0;
+     batalha = new Batalha(equipe, adversario);
 
-        pokemonAtacando = null;
-    }
+     inicializarTela();
+ }
+
+ // ========================================
+ // INICIALIZAR INTERFACE DA BATALHA
+ // ========================================
+
+ private void inicializarTela() {
+
+     Pokemon jogador = batalha.jogador;
+     Pokemon adversario = batalha.adversario;
+
+     quedaJogador = 0;
+     quedaAdversario = 0;
+
+     xpVisual = jogador.experiencia;
+     nivelVisual = jogador.nivel;
+
+     hpVisualJogador = jogador.hpAtual;
+     hpVisualAdversario = adversario.hpAtual;
+
+     golpeSelecionado = 0;
+
+     selecionandoPokemon = false;
+     pokemonSelecionado = 0;
+
+     exibindoMensagens = false;
+
+     contadorAnimacao = 0;
+
+     ultimoAtaqueAnimado = 0;
+     tempoAnimacaoAtaque = 0;
+
+     pokemonAtacando = null;
+
+     ativo = true;
+ }
 
     // ========================================
     // FECHAR TELA DE BATALHA
@@ -124,6 +157,19 @@ public class TelaBatalha {
             "Turno: " + batalha.turno,
             largura - 115, 40
         );
+        
+        g2.setColor(new Color(196, 160, 255));
+
+        g2.setFont(new Font("Arial", Font.BOLD, 16));
+
+        g2.drawString(
+            "Adversario: "
+            + (batalha.getIndiceAdversario() + 1)
+            + "/" + batalha.getQuantidadeAdversarios(),
+            30, 65
+        );
+        
+        
 
         // POKÉMON ADVERSÁRIO
 
@@ -157,7 +203,13 @@ public class TelaBatalha {
 
         // EXIBIR MENSAGENS OU GOLPES
 
-        if (exibindoMensagens) {
+        if (selecionandoPokemon ||
+        	    (batalha.trocaObrigatoria && !exibindoMensagens
+        	     && quedaJogador >= LIMITE_QUEDA)) {
+
+        	    desenharEquipe(g2, largura, altura);
+
+        	} else if (exibindoMensagens) {
 
             desenharMensagem(g2, largura, altura);
 
@@ -543,7 +595,7 @@ y += queda;
         g2.setFont(new Font("Arial", Font.PLAIN, 14));
 
         g2.drawString(
-            "W A S D - Selecionar | E - Confirmar",
+        		"W A S D - Selecionar | E - Confirmar | T - Equipe",
             25, altura - 8
         );
     }
@@ -635,9 +687,23 @@ y += queda;
 
                  } else {
 
-                     exibindoMensagens = false;
+                	// VERIFICAR TROCA DO ADVERSÁRIO
 
-                     batalha.mensagem = "Escolha um golpe!";
+                	 if (batalha.trocaAdversarioPendente &&
+                	     batalha.enviarProximoAdversario()) {
+
+                	     sincronizarAdversario();
+
+                	     batalha.avancarMensagem();
+
+                	     exibindoMensagens = true;
+
+                	 } else {
+
+                	     exibindoMensagens = false;
+
+                	     batalha.mensagem = "Escolha um golpe!";
+                	 }
                  }
              }
          }
@@ -658,14 +724,54 @@ y += queda;
          return;
      }
 
-     // IMPEDIR UM NOVO TURNO DURANTE O ATUAL
 
-     if (batalha.turnoEmAndamento) {
+  // IMPEDIR UM NOVO TURNO DURANTE O ATUAL
 
-         return;
-     }
+  if (batalha.turnoEmAndamento) {
+      return;
+  }
 
-     // MOVIMENTAR PARA CIMA
+  // TROCA OBRIGATÓRIA
+
+  if (batalha.trocaObrigatoria &&
+      !selecionandoPokemon) {
+
+      selecionandoPokemon = true;
+
+      pokemonSelecionado = batalha
+          .getEquipeJogador()
+          .buscarProximoDisponivel();
+  }
+
+  // CONTROLAR MENU DA EQUIPE
+
+  if (selecionandoPokemon) {
+
+      controlarEquipe(tecla);
+
+      return;
+  }
+
+  // ABRIR MENU DA EQUIPE
+
+  if (tecla == KeyEvent.VK_T) {
+
+      System.out.println("TECLA T PRESSIONADA");
+
+      if (batalha.podeTrocarPokemon()) {
+
+          selecionandoPokemon = true;
+
+          pokemonSelecionado = batalha
+              .getEquipeJogador()
+              .buscarProximoDisponivel();
+      }
+
+      return;
+  }
+
+  // MOVIMENTAR PARA CIMA
+
 
      if (tecla == KeyEvent.VK_W ||
          tecla == KeyEvent.VK_UP) {
@@ -1117,5 +1223,297 @@ private void animarExperiencia() {
   }
 }
 
+
+
+
+//========================================
+//DESENHAR MENU DA EQUIPE
+//========================================
+
+private void desenharEquipe(Graphics2D g2,
+                         int largura, int altura) {
+
+ EquipePokemon equipe = batalha.getEquipeJogador();
+
+ if (equipe == null) {
+     return;
+ }
+
+ // Fundo escurecido
+
+ g2.setColor(new Color(0, 0, 0, 210));
+
+ g2.fillRect(0, 0, largura, altura);
+
+ // Título
+
+ g2.setColor(new Color(196, 160, 255));
+
+ g2.setFont(new Font("Arial", Font.BOLD, 28));
+
+ g2.drawString("Selecione um Pokemon", 30, 45);
+
+ // Desenhar os três espaços
+
+ for (int i = 0; i < EquipePokemon.LIMITE_EQUIPE; i++) {
+
+     int x = 30;
+     int y = 75 + i * 140;
+
+     Pokemon pokemon = equipe.getPokemon(i);
+
+     boolean selecionado = i == pokemonSelecionado;
+
+     // Fundo do cartão
+
+     g2.setColor(selecionado
+         ? new Color(100, 65, 155)
+         : new Color(45, 32, 65));
+
+     g2.fillRoundRect(
+         x, y, largura - 60, 120, 20, 20
+     );
+
+     // Borda
+
+     g2.setColor(new Color(145, 101, 216));
+
+     g2.drawRoundRect(
+         x, y, largura - 60, 120, 20, 20
+     );
+
+     if (pokemon == null) {
+
+         g2.setColor(Color.GRAY);
+
+         g2.setFont(
+             new Font("Arial", Font.PLAIN, 20)
+         );
+
+         g2.drawString(
+             "Espaco vazio", x + 30, y + 65
+         );
+
+         continue;
+     }
+
+     // Sprite
+
+     if (pokemon.spriteFrente != null) {
+
+         g2.drawImage(
+             pokemon.spriteFrente,
+             x + 10, y + 5,
+             110, 110, null
+         );
+     }
+
+     // Nome e nível
+
+     g2.setColor(Color.WHITE);
+
+     g2.setFont(new Font("Arial", Font.BOLD, 20));
+
+     g2.drawString(
+         pokemon.nome.toUpperCase()
+         + " - Nv. " + pokemon.nivel,
+         x + 140, y + 30
+     );
+
+     // Informações do HP
+
+     g2.setFont(new Font("Arial", Font.PLAIN, 16));
+
+     g2.drawString(
+         "HP: " + pokemon.hpAtual
+         + "/" + pokemon.hpMaximo,
+         x + 140, y + 60
+     );
+
+     // Barra de HP
+
+     double porcentagem =
+         (double) pokemon.hpAtual
+         / Math.max(1, pokemon.hpMaximo);
+
+     g2.setColor(new Color(75, 60, 95));
+
+     g2.fillRoundRect(
+         x + 140, y + 75, 250, 12, 8, 8
+     );
+
+     g2.setColor(new Color(50, 190, 100));
+
+     g2.fillRoundRect(
+         x + 140, y + 75,
+         (int) (250 * porcentagem),
+         12, 8, 8
+     );
+
+     // Estado do Pokémon
+
+     if (pokemon.estaDerrotado()) {
+
+         g2.setColor(Color.RED);
+
+         g2.drawString(
+             "DERROTADO", x + 430, y + 60
+         );
+
+     } else if (i == equipe.getIndiceAtivo()) {
+
+         g2.setColor(Color.YELLOW);
+
+         g2.drawString(
+             "ATIVO", x + 430, y + 60
+         );
+     }
+ }
+
+ // Instruções
+
+ g2.setColor(Color.WHITE);
+
+ g2.setFont(new Font("Arial", Font.PLAIN, 16));
+
+ String instrucoes = batalha.trocaObrigatoria
+     ? "W/S - Selecionar | E - Confirmar"
+     : "W/S - Selecionar | E - Confirmar | ESC - Voltar";
+
+ g2.drawString(instrucoes, 30, altura - 35);
+}
+
+
+
+//========================================
+//CONTROLAR SELEÇÃO DE POKÉMON
+//========================================
+
+private void controlarEquipe(int tecla) {
+
+ EquipePokemon equipe = batalha.getEquipeJogador();
+
+ if (equipe == null) {
+     selecionandoPokemon = false;
+     return;
+ }
+
+ // SELECIONAR PARA CIMA
+
+ if (tecla == KeyEvent.VK_W ||
+     tecla == KeyEvent.VK_UP) {
+
+     pokemonSelecionado = Math.max(
+         0, pokemonSelecionado - 1
+     );
+ }
+
+ // SELECIONAR PARA BAIXO
+
+ if (tecla == KeyEvent.VK_S ||
+     tecla == KeyEvent.VK_DOWN) {
+
+     pokemonSelecionado = Math.min(
+         EquipePokemon.LIMITE_EQUIPE - 1,
+         pokemonSelecionado + 1
+     );
+ }
+
+ // CANCELAR TROCA VOLUNTÁRIA
+
+ if (tecla == KeyEvent.VK_ESCAPE &&
+     !batalha.trocaObrigatoria) {
+
+     selecionandoPokemon = false;
+
+     return;
+ }
+
+ // CONFIRMAR TROCA
+
+ if (tecla == KeyEvent.VK_E ||
+     tecla == KeyEvent.VK_ENTER) {
+
+     if (batalha.trocarPokemon(pokemonSelecionado)) {
+
+         selecionandoPokemon = false;
+
+         sincronizarPokemonAtivo();
+
+         if (batalha.possuiMensagens()) {
+
+             batalha.avancarMensagem();
+
+             exibindoMensagens = true;
+         }
+     }
+ }
+}
+
+
+
+//========================================
+//SINCRONIZAR NOVO POKÉMON ATIVO
+//========================================
+
+private void sincronizarPokemonAtivo() {
+
+ Pokemon jogador = batalha.jogador;
+
+ // Atualizar HP
+
+ hpVisualJogador = jogador.hpAtual;
+
+ // Atualizar experiência e nível
+
+ xpVisual = jogador.experiencia;
+
+ nivelVisual = jogador.nivel;
+
+ // Reiniciar animações
+
+ quedaJogador = 0;
+
+ tempoAnimacaoAtaque = 0;
+
+ pokemonAtacando = null;
+
+ ultimoAtaqueAnimado = batalha.contadorAtaques;
+
+ // Reiniciar seleção de golpes
+
+ golpeSelecionado = 0;
+}
+
+//========================================
+//INICIAR BATALHA ENTRE EQUIPES
+//========================================
+
+public void iniciar(EquipePokemon equipe,
+                 List<Pokemon> adversarios) {
+
+ batalha = new Batalha(equipe, adversarios);
+
+ inicializarTela();
+}
+
+//========================================
+//SINCRONIZAR NOVO ADVERSÁRIO
+//========================================
+
+private void sincronizarAdversario() {
+
+ hpVisualAdversario =
+     batalha.adversario.hpAtual;
+
+ quedaAdversario = 0;
+
+ tempoAnimacaoAtaque = 0;
+
+ pokemonAtacando = null;
+
+ ultimoAtaqueAnimado =
+     batalha.contadorAtaques;
+}
 
 }

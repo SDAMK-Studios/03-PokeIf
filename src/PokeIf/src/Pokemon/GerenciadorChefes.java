@@ -52,6 +52,21 @@ public class GerenciadorChefes {
             "vine-whip",
             "leech-seed"
         );
+        
+        
+     // Segundo Pokémon de Igor Pain
+
+        igor.definirSegundoPokemon(
+            "pidgey",
+            5
+        );
+
+        igor.definirSegundosGolpes(
+            "tackle",
+            "gust",
+            "quick-attack",
+            "sand-attack"
+        );
 
 		
 		igor.definirDialogos(
@@ -102,6 +117,21 @@ public class GerenciadorChefes {
             "shock-wave",
             "swift"
         );
+        
+        
+     // Segundo Pokémon de Godtheus
+
+        godtheus.definirSegundoPokemon(
+            "pikachu",
+            18
+        );
+
+        godtheus.definirSegundosGolpes(
+            "thunder-shock",
+            "quick-attack",
+            "electro-ball",
+            "tail-whip"
+        );
 
         godtheus.definirDialogos(
 
@@ -150,6 +180,21 @@ public class GerenciadorChefes {
             "psycho-cut",
             "swift"
         );
+        
+     // Segundo Pokémon de Tho+
+
+        thomas.definirSegundoPokemon(
+            "hypno",
+            27
+        );
+
+        thomas.definirSegundosGolpes(
+            "confusion",
+            "psybeam",
+            "psychic",
+            "headbutt"
+        );
+        
 
         thomas.definirDialogos(
 
@@ -198,6 +243,21 @@ public class GerenciadorChefes {
             "feint-attack",
             "shadow-ball"
         );
+        
+        
+     // Segundo Pokémon de Oger
+
+        oger.definirSegundoPokemon(
+            "absol",
+            38
+        );
+
+        oger.definirSegundosGolpes(
+            "bite",
+            "slash",
+            "night-slash",
+            "quick-attack"
+        );
 
         oger.definirDialogos(
 
@@ -225,6 +285,34 @@ public class GerenciadorChefes {
             "Chefes da campanha configurados: "
             + chefes.size()
         );
+        
+        System.out.println("====================");
+        System.out.println("EQUIPES DOS CHEFES");
+        System.out.println("====================");
+
+        for (Chefe chefe : chefes) {
+
+            System.out.println(
+                chefe.nome + ": "
+                + chefe.getQuantidadePokemon()
+                + " Pokemons"
+            );
+
+            System.out.println(
+                "1 - " + chefe.pokemonAdversario
+                + " | Nv. " + chefe.nivelAdversario
+            );
+
+            if (chefe.possuiSegundoPokemon()) {
+
+                System.out.println(
+                    "2 - " + chefe.segundoPokemonAdversario
+                    + " | Nv. " + chefe.segundoNivelAdversario
+                );
+            }
+
+            System.out.println("--------------------");
+        }
     }
 
     // ========================================

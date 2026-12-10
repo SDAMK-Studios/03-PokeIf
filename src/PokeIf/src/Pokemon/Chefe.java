@@ -19,41 +19,44 @@ public class Chefe {
     // 2. CONTROLE DA CAMPANHA
     // ========================================
 
-    // Indica se o chefe já foi derrotado
     public boolean derrotado = false;
 
     // ========================================
-    // 3. POKÉMON ADVERSÁRIO
+    // 3. PRIMEIRO POKÉMON ADVERSÁRIO
     // ========================================
 
-    // Nome utilizado para consultar a PokéAPI
     public String pokemonAdversario;
 
-    // Nível do Pokémon adversário
     public int nivelAdversario;
-    
-	    
-	// Golpes do Pokémon adversário
+
     public String[] golpesAdversario = new String[0];
 
     // ========================================
-    // 4. SISTEMA DE DIÁLOGOS
+    // 4. SEGUNDO POKÉMON ADVERSÁRIO
+    // V7.5.0
     // ========================================
 
-    // Mensagem antes da batalha
+    public String segundoPokemonAdversario;
+
+    public int segundoNivelAdversario;
+
+    public String[] segundosGolpesAdversario =
+        new String[0];
+
+    // ========================================
+    // 5. SISTEMA DE DIÁLOGOS
+    // ========================================
+
     public String dialogoInicial;
 
-    // Mensagem após a vitória do jogador
     public String dialogoVitoria;
 
-    // Mensagem caso o jogador perca
     public String dialogoDerrota;
 
-    // Mensagem caso o chefe esteja bloqueado
     public String dialogoBloqueado;
 
     // ========================================
-    // 5. CONSTRUTOR
+    // 6. CONSTRUTOR
     // ========================================
 
     public Chefe(String nome,
@@ -62,16 +65,27 @@ public class Chefe {
                  String pastaSprites) {
 
         this.nome = nome;
+
         this.ordem = ordem;
+
         this.nivelRecompensa = nivelRecompensa;
+
         this.pastaSprites = pastaSprites;
 
-        // Configurações iniciais
+        // Primeiro Pokémon padrão
+
         pokemonAdversario = "bulbasaur";
 
         nivelAdversario = 5;
 
+        // Segundo Pokémon opcional
+
+        segundoPokemonAdversario = null;
+
+        segundoNivelAdversario = 5;
+
         // Diálogos padrões
+
         dialogoInicial =
             "Vamos iniciar uma batalha Pokémon!";
 
@@ -86,7 +100,7 @@ public class Chefe {
     }
 
     // ========================================
-    // 6. CONFIGURAR POKÉMON ADVERSÁRIO
+    // 7. CONFIGURAR PRIMEIRO POKÉMON
     // ========================================
 
     public void definirPokemon(String pokemon,
@@ -97,26 +111,82 @@ public class Chefe {
         this.nivelAdversario =
             Math.max(1, Math.min(100, nivel));
     }
-    
-    
-	 // ========================================
-	 // CONFIGURAR GOLPES DO ADVERSÁRIO
-	 // ========================================
-	
-	 public void definirGolpes(String... golpes) {
-	
-	     if (golpes.length > 4) {
-	
-	         throw new IllegalArgumentException(
-	             "Um Pokémon pode possuir até quatro golpes!"
-	         );
-	     }
-	
-	     this.golpesAdversario = golpes.clone();
-	 }
 
     // ========================================
-    // 7. CONFIGURAR DIÁLOGOS
+    // 8. CONFIGURAR GOLPES DO PRIMEIRO
+    // ========================================
+
+    public void definirGolpes(String... golpes) {
+
+        if (golpes.length > 4) {
+
+            throw new IllegalArgumentException(
+                "Um Pokémon pode possuir até quatro golpes!"
+            );
+        }
+
+        this.golpesAdversario = golpes.clone();
+    }
+
+    // ========================================
+    // 9. CONFIGURAR SEGUNDO POKÉMON
+    // ========================================
+
+    public void definirSegundoPokemon(
+            String pokemon, int nivel) {
+
+        if (pokemon == null || pokemon.isBlank()) {
+
+            throw new IllegalArgumentException(
+                "Nome do segundo Pokémon inválido!"
+            );
+        }
+
+        this.segundoPokemonAdversario = pokemon;
+
+        this.segundoNivelAdversario =
+            Math.max(1, Math.min(100, nivel));
+    }
+
+    // ========================================
+    // 10. CONFIGURAR GOLPES DO SEGUNDO
+    // ========================================
+
+    public void definirSegundosGolpes(
+            String... golpes) {
+
+        if (golpes.length > 4) {
+
+            throw new IllegalArgumentException(
+                "Um Pokémon pode possuir até quatro golpes!"
+            );
+        }
+
+        this.segundosGolpesAdversario =
+            golpes.clone();
+    }
+
+    // ========================================
+    // 11. VERIFICAR SEGUNDO POKÉMON
+    // ========================================
+
+    public boolean possuiSegundoPokemon() {
+
+        return segundoPokemonAdversario != null
+            && !segundoPokemonAdversario.isBlank();
+    }
+
+    // ========================================
+    // 12. QUANTIDADE DE POKÉMON DO CHEFE
+    // ========================================
+
+    public int getQuantidadePokemon() {
+
+        return possuiSegundoPokemon() ? 2 : 1;
+    }
+
+    // ========================================
+    // 13. CONFIGURAR DIÁLOGOS
     // ========================================
 
     public void definirDialogos(
@@ -135,12 +205,13 @@ public class Chefe {
     }
 
     // ========================================
-    // 8. REGISTRAR VITÓRIA
+    // 14. REGISTRAR VITÓRIA
     // ========================================
 
     public void registrarVitoria() {
 
-        // Evita registrar a mesma vitória duas vezes
+        // Impede registrar a mesma vitória duas vezes
+
         if (derrotado) {
 
             return;
@@ -154,7 +225,7 @@ public class Chefe {
     }
 
     // ========================================
-    // 9. VERIFICAR SE FOI DERROTADO
+    // 15. VERIFICAR SE FOI DERROTADO
     // ========================================
 
     public boolean foiDerrotado() {

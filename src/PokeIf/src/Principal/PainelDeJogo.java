@@ -10,7 +10,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-
+import java.util.List;
 import javax.swing.JPanel;
 
 // ============================================
@@ -343,10 +343,9 @@ public class PainelDeJogo extends JPanel implements Runnable {
         if (telaBatalha.batalha != null &&
             !telaBatalha.batalha.ativa) {
 
-            Pokemon jogador =
-                telaBatalha.batalha.jogador;
-
             // Processa resultados da campanha
+            
+            Pokemon jogador = telaBatalha.batalha.jogador;
 
             if (chefeEmBatalha != null) {
 
@@ -759,7 +758,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
         }
 
         Pokemon jogador =
-            equipePokemon.getPokemonPrincipal();
+        	    equipePokemon.getPokemonAtivo();
 
         if (jogador == null ||
             jogador.estaDerrotado()) {
@@ -768,6 +767,43 @@ public class PainelDeJogo extends JPanel implements Runnable {
         }
 
         try {
+        	
+        	// TESTE TEMPORARIO DE EQUIPE
+
+        	if (equipePokemon.getQuantidade() == 1) {
+
+        	    Pokemon pidgey =
+        	        PokemonAPI.buscarPokemon("pidgey");
+
+        	    pidgey.definirNivel(5);
+
+        	    pidgey.aprenderGolpe(
+        	        PokemonAPI.buscarGolpe("gust")
+        	    );
+
+        	    pidgey.aprenderGolpe(
+        	        PokemonAPI.buscarGolpe("tackle")
+        	    );
+
+        	    equipePokemon.adicionarPokemon(pidgey);
+
+        	    Pokemon rattata =
+        	        PokemonAPI.buscarPokemon("rattata");
+
+        	    rattata.definirNivel(5);
+
+        	    rattata.aprenderGolpe(
+        	        PokemonAPI.buscarGolpe("tackle")
+        	    );
+
+        	    rattata.aprenderGolpe(
+        	        PokemonAPI.buscarGolpe("quick-attack")
+        	    );
+
+        	    equipePokemon.adicionarPokemon(rattata);
+        	}
+
+        	equipePokemon.recuperarEquipe();
 
             Pokemon adversario =
                 PokemonAPI.buscarPokemon("bulbasaur");
@@ -780,10 +816,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
             chefeEmBatalha = null;
 
-            telaBatalha.iniciar(
-                jogador,
-                adversario
-            );
+            telaBatalha.iniciar(equipePokemon, adversario);
 
             limparComandos();
 
@@ -935,11 +968,8 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
              if (jogador != null) {
 
-                 // Recupera HP e PP
-                 jogador.recuperarTudo();
-
-                 // Restaura atributos da batalha
-                 jogador.resetarStatusBatalha();
+            	// Recupera toda a equipe
+            	 equipePokemon.recuperarEquipe();
 
                  dialogo.abrir(
                      chefe.nome,
@@ -1002,168 +1032,225 @@ public class PainelDeJogo extends JPanel implements Runnable {
         );
     }
 
-    // ========================================
-    // 19. INICIAR BATALHA CONTRA CHEFE
-    // ========================================
 
-    private void iniciarBatalhaChefe(Chefe chefe) {
+ // ========================================
+ // 19. INICIAR BATALHA CONTRA CHEFE
+ // V7.5.0 - BATALHA ENTRE EQUIPES
+ // ========================================
 
-        if (chefe == null ||
-            telaGameOver.ativo ||
-            telaBatalha.ativo ||
-            telaEvolucao.ativo ||
-            telaBatalha.batalha != null) {
+ private void iniciarBatalhaChefe(Chefe chefe) {
 
-            return;
-        }
+     if (chefe == null ||
+         telaGameOver.ativo ||
+         telaBatalha.ativo ||
+         telaEvolucao.ativo ||
+         telaBatalha.batalha != null) {
 
-        // ====================================
-        // 19.1 - IDENTIFICAR TREINAMENTO
-        // ====================================
+         return;
+     }
 
-        boolean treinamento =
-            chefe.ordem == 1 &&
-            chefe.foiDerrotado();
+     // ====================================
+     // 19.1 - IDENTIFICAR TREINAMENTO
+     // ====================================
 
-        // Verifica ordem da campanha
+     boolean treinamento =
+         chefe.ordem == 1 &&
+         chefe.foiDerrotado();
 
-        if (!treinamento &&
-            !campanha.getGerenciadorChefes()
-                .podeEnfrentar(chefe)) {
+     // Verificar ordem da campanha
 
-            return;
-        }
+     if (!treinamento &&
+         !campanha.getGerenciadorChefes()
+             .podeEnfrentar(chefe)) {
 
-        Pokemon jogador =
-            equipePokemon.getPokemonPrincipal();
+         return;
+     }
 
-        if (jogador == null) {
+     Pokemon jogador =
+         equipePokemon.getPokemonAtivo();
 
-            return;
-        }
+     if (jogador == null) {
 
-        // Impede batalha oficial com 0 HP
+         return;
+     }
 
-        if (!treinamento &&
-            jogador.estaDerrotado()) {
+     // ====================================
+     // 19.2 - VERIFICAR EQUIPE DISPONÍVEL
+     // ====================================
 
-            dialogo.abrir(
-                chefe.nome,
-                "Seu Pokémon está sem energia!\n"
-                + "Recupere-o antes de batalhar."
-            );
+     if (!treinamento &&
+         jogador.estaDerrotado()) {
 
-            return;
-        }
+         int indice =
+             equipePokemon.buscarProximoDisponivel();
 
-        try {
+         if (indice == -1) {
 
-            // Carrega o Pokémon adversário
+             dialogo.abrir(
+                 chefe.nome,
+                 "Sua equipe esta sem energia!\n"
+                 + "Recupere seus Pokemon antes de batalhar."
+             );
 
-            Pokemon adversario =
-                PokemonAPI.carregarPokemonChefe(chefe);
+             return;
+         }
 
-            // ================================
-            // 19.2 - CONFIGURAR TREINAMENTO
-            // ================================
+         if (!equipePokemon.trocarPokemon(indice)) {
 
-            if (treinamento) {
+             return;
+         }
 
-                // Adversário acompanha o nível
-                // do Pokémon de Felipe
+         jogador =
+             equipePokemon.getPokemonAtivo();
+     }
 
-                adversario.definirNivel(
-                    jogador.nivel
-                );
+     try {
 
-                // Recuperação antes do treinamento
+         // =================================
+         // 19.3 - TREINAMENTO COM IGOR PAIN
+         // =================================
 
-                jogador.recuperarTudo();
+         if (treinamento) {
 
-                jogador.resetarStatusBatalha();
+             // Carregar somente um adversário
 
-                System.out.println(
-                    "HP e PP recuperados para treinamento!"
-                );
-            }
+             Pokemon adversario =
+                 PokemonAPI.carregarPokemonChefe(chefe);
 
-            // ================================
-            // 19.3 - INICIAR BATALHA
-            // ================================
+             // Acompanhar nível do jogador
 
-            telaBatalha.iniciar(
-                jogador,
-                adversario
-            );
+             adversario.definirNivel(
+                 jogador.nivel
+             );
 
-            chefeEmBatalha = chefe;
+             // Recuperar equipe antes da batalha
 
-	         // ========================================
-	         // 19.4 - CONFIGURAR RECOMPENSA DE XP
-	         // ========================================
-	
-	         if (treinamento) {
-	
-	             // Multiplicador especial de treinamento
-	             telaBatalha.batalha
-	                 .definirMultiplicadorExperiencia(50);
-	
-	             System.out.println(
-	                 "Bonus de XP de treinamento ativado!"
-	             );
-	
-	         } else {
-	
-	             // Recompensa especial dos chefes oficiais
-	             telaBatalha.batalha.definirNivelRecompensa(
-	                 chefe.nivelRecompensa
-	             );
-	         }
+             equipePokemon.recuperarEquipe();
 
+             jogador =
+                 equipePokemon.getPokemonAtivo();
 
-            limparComandos();
+             // Iniciar treinamento individual
 
-            System.out.println("====================");
+             telaBatalha.iniciar(
+                 equipePokemon,
+                 adversario
+             );
 
-            if (treinamento) {
+             // Multiplicador especial de XP
 
-                System.out.println(
-                    "TREINAMENTO COM IGOR PAIN"
-                );
+             telaBatalha.batalha
+                 .definirMultiplicadorExperiencia(50);
 
-            } else {
+             System.out.println("====================");
+             System.out.println("TREINAMENTO COM IGOR PAIN");
+             System.out.println("====================");
 
-                System.out.println(
-                    "BATALHA OFICIAL CONTRA "
-                    + chefe.nome.toUpperCase()
-                );
-            }
+             System.out.println(
+                 "Nivel adversario: "
+                 + adversario.nivel
+             );
 
-            System.out.println(
-                "Nivel adversario: "
-                + adversario.nivel
-            );
+             System.out.println(
+                 "Bonus de XP ativado!"
+             );
 
-            System.out.println("====================");
+         // =================================
+         // 19.4 - BATALHA OFICIAL
+         // =================================
 
-        } catch (Exception e) {
+         } else {
 
-            chefeEmBatalha = null;
+             // Carregar equipe completa do chefe
 
-            System.err.println(
-                "Erro ao iniciar batalha contra "
-                + chefe.nome
-            );
+             List<Pokemon> adversarios =
+                 PokemonAPI.carregarEquipeChefe(chefe);
 
-            e.printStackTrace();
+             // Verificar carregamento
 
-            dialogo.abrir(
-                chefe.nome,
-                "Não foi possível iniciar a batalha.\n"
-                + "Verifique a conexão e tente novamente."
-            );
-        }
-    }
+             if (adversarios.isEmpty()) {
+
+                 throw new Exception(
+                     "Equipe adversaria vazia!"
+                 );
+             }
+
+             // Iniciar batalha entre equipes
+
+             telaBatalha.iniciar(
+                 equipePokemon,
+                 adversarios
+             );
+
+             // Configurar recompensa especial
+
+             telaBatalha.batalha
+                 .definirNivelRecompensa(
+                     chefe.nivelRecompensa
+                 );
+
+             System.out.println("====================");
+             System.out.println("BATALHA OFICIAL");
+             System.out.println("====================");
+
+             System.out.println(
+                 "Chefe: " + chefe.nome
+             );
+
+             System.out.println(
+                 "Equipe de Felipe: "
+                 + equipePokemon.getQuantidade()
+             );
+
+             System.out.println(
+                 "Equipe adversaria: "
+                 + adversarios.size()
+             );
+
+             for (Pokemon adversario : adversarios) {
+
+                 System.out.println(
+                     adversario.nome
+                     + " | Nv. "
+                     + adversario.nivel
+                 );
+             }
+
+             System.out.println(
+                 "Nivel recompensa: "
+                 + chefe.nivelRecompensa
+             );
+         }
+
+         // =================================
+         // 19.5 - FINALIZAR INICIALIZAÇÃO
+         // =================================
+
+         chefeEmBatalha = chefe;
+
+         limparComandos();
+
+         System.out.println("====================");
+
+     } catch (Exception e) {
+
+         chefeEmBatalha = null;
+
+         System.err.println(
+             "Erro ao iniciar batalha contra "
+             + chefe.nome
+         );
+
+         e.printStackTrace();
+
+         dialogo.abrir(
+             chefe.nome,
+             "Nao foi possivel iniciar a batalha.\n"
+             + "Verifique a conexao e tente novamente."
+         );
+     }
+ }
+
 
     // ========================================
     // 20. PROCESSAR RESULTADO CONTRA CHEFE
@@ -1195,9 +1282,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
      if (chefe.ordem == 1 && chefe.foiDerrotado()) {
 
-         jogador.recuperarTudo();
-
-         jogador.resetarStatusBatalha();
+    	 equipePokemon.recuperarEquipe();
 
          System.out.println(
              "HP e PP recuperados apos treinamento!"
@@ -1227,7 +1312,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
                 if (chefe.ordem == 1) {
 
-                    jogador.recuperarTudo();
+                    equipePokemon.recuperarEquipe();
 
                     System.out.println(
                         "Bonus da primeira vitoria!"
@@ -1247,8 +1332,9 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
              if (chefe.ordem == 2) {
 
-                 mensagemVitoria +=
-                     aprenderGolpeEspecial(jogador);
+            	 mensagemVitoria += aprenderGolpeEspecial(
+            			    equipePokemon.getPokemonPrincipal()
+            			);
              }
 
              // Exibe o diálogo de vitória atualizado

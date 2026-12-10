@@ -3,6 +3,7 @@ package Pokemon;
 
 import java.util.Queue;
 import java.util.ArrayDeque;
+import java.util.List;
 
 public class Batalha {
 
@@ -10,6 +11,28 @@ public class Batalha {
 
     public Pokemon jogador;
     public Pokemon adversario;
+    
+ // Equipe de Pokémon do adversário
+
+    private List<Pokemon> equipeAdversaria;
+
+    // Índice do adversário atual
+
+    private int indiceAdversario = 0;
+
+    // Indica que o próximo adversário deve entrar
+
+    public boolean trocaAdversarioPendente = false;
+    
+    
+ // Equipe do jogador
+
+    private EquipePokemon equipeJogador;
+
+    // Indica que o jogador precisa trocar de Pokémon
+
+    public boolean trocaObrigatoria = false;
+    
 
     // ESTADO DA BATALHA
 
@@ -81,6 +104,43 @@ public class Batalha {
 
         System.out.println("====================");
     }
+    
+    
+    public Batalha(EquipePokemon equipe, Pokemon adversario) {
+
+        this(equipe.getPokemonAtivo(), adversario);
+
+        this.equipeJogador = equipe;
+
+        equipe.resetarStatusEquipe();
+    }
+    
+    
+ // ========================================
+ // BATALHA ENTRE DUAS EQUIPES
+ // ========================================
+
+ public Batalha(EquipePokemon equipe,
+                List<Pokemon> adversarios) {
+
+     this(equipe, adversarios.get(0));
+
+     this.equipeAdversaria = List.copyOf(adversarios);
+
+     this.indiceAdversario = 0;
+
+     for (Pokemon pokemon : equipeAdversaria) {
+
+         pokemon.resetarStatusBatalha();
+
+         pokemon.evolucaoAutomatica = false;
+     }
+
+     System.out.println(
+         "Equipe adversaria: "
+         + equipeAdversaria.size() + " Pokemons"
+     );
+ }
 
     // ========================================
     // SISTEMA DE MENSAGENS
@@ -174,44 +234,107 @@ public class Batalha {
         turno++;
     }
 
-    // ========================================
-    // VERIFICAR FIM DA BATALHA
-    // ========================================
 
-    public void verificarFim() {
 
-        if (!ativa) {
+ // ========================================
+ // VERIFICAR FIM DA BATALHA ENTRE EQUIPES
+ // ========================================
 
-            return;
-        }
+ public void verificarFim() {
 
-        // DERROTA DO JOGADOR
+     if (!ativa ||
+         trocaObrigatoria ||
+         trocaAdversarioPendente) {
 
-        if (jogador.estaDerrotado()) {
+         return;
+     }
 
-            ativa = false;
-            vitoria = false;
+     boolean jogadorDerrotado =
+         jogador.estaDerrotado();
 
-            registrarMensagem(
-                "Você perdeu a batalha!"
-            );
+     boolean adversarioDerrotado =
+         adversario.estaDerrotado();
 
-        // VITÓRIA DO JOGADOR
+     // ====================================
+     // VERIFICAR DERROTA COMPLETA DE FELIPE
+     // ====================================
 
-        } else if (adversario.estaDerrotado()) {
+     if (jogadorDerrotado) {
 
-            ativa = false;
-            vitoria = true;
+         if (equipeJogador == null ||
+             equipeJogador.buscarProximoDisponivel() == -1) {
 
-            registrarMensagem(
-                "Você venceu a batalha!"
-            );
+             ativa = false;
 
-            // ENTREGAR EXPERIÊNCIA
+             vitoria = false;
 
-            entregarRecompensa();
-        }
-    }
+             filaAcoes.clear();
+
+             registrarMensagem(
+                 "Sua equipe foi derrotada!"
+             );
+
+             return;
+         }
+     }
+
+     // ====================================
+     // VERIFICAR ADVERSÁRIO DERROTADO
+     // ====================================
+
+     if (adversarioDerrotado) {
+
+         filaAcoes.clear();
+
+         registrarMensagem(
+             adversario.nome + " foi derrotado!"
+         );
+
+         if (possuiProximoAdversario()) {
+
+             trocaAdversarioPendente = true;
+
+             registrarMensagem(
+                 "O adversario possui outro Pokemon!"
+             );
+
+         } else {
+
+             // Todos os adversários derrotados
+
+             ativa = false;
+
+             vitoria = true;
+
+             registrarMensagem(
+                 "Voce venceu a batalha!"
+             );
+
+             entregarRecompensa();
+
+             return;
+         }
+     }
+
+     // ====================================
+     // TROCA OBRIGATÓRIA DO JOGADOR
+     // ====================================
+
+     if (jogadorDerrotado) {
+
+         trocaObrigatoria = true;
+
+         filaAcoes.clear();
+
+         registrarMensagem(
+             jogador.nome + " foi derrotado!"
+         );
+
+         registrarMensagem(
+             "Escolha outro Pokemon da equipe!"
+         );
+     }
+ }
 
     // ========================================
     // EXECUTAR GOLPE
@@ -376,10 +499,13 @@ public class Batalha {
 
     public void executarTurno(Golpe golpeJogador) {
 
-        if (!ativa || turnoEmAndamento) {
+    	if (!ativa ||
+    		    turnoEmAndamento ||
+    		    trocaObrigatoria ||
+    		    trocaAdversarioPendente) {
 
-            return;
-        }
+    		    return;
+    		}
 
         // STRUGGLE DO JOGADOR
 
@@ -412,10 +538,13 @@ public class Batalha {
     public void executarTurno(Golpe golpeJogador,
                               Golpe golpeAdversario) {
 
-        if (!ativa || turnoEmAndamento) {
+    	if (!ativa ||
+    		    turnoEmAndamento ||
+    		    trocaObrigatoria ||
+    		    trocaAdversarioPendente) {
 
-            return;
-        }
+    		    return;
+    		}
 
         // VERIFICAR GOLPES
 
@@ -708,19 +837,22 @@ public class Batalha {
 
     private void aplicarEfeitosFimTurno() {
 
-        if (!ativa) {
+        if (!ativa ||
+            trocaObrigatoria ||
+            trocaAdversarioPendente) {
 
             return;
         }
 
         aplicarSemente(jogador, adversario);
 
-        if (ativa) {
+        if (ativa &&
+            !trocaObrigatoria &&
+            !trocaAdversarioPendente) {
 
             aplicarSemente(adversario, jogador);
         }
     }
- 
        
 
  // ========================================
@@ -753,9 +885,22 @@ private int calcularExperienciaRecompensa() {
 
   if (nivelRecompensa <= jogador.nivel) {
 
-      return adversario.nivel
-          * multiplicadorExperiencia;
-  }
+	    if (equipeAdversaria == null) {
+
+	        return adversario.nivel
+	            * multiplicadorExperiencia;
+	    }
+
+	    int experienciaTotal = 0;
+
+	    for (Pokemon pokemon : equipeAdversaria) {
+
+	        experienciaTotal += pokemon.nivel
+	            * multiplicadorExperiencia;
+	    }
+
+	    return experienciaTotal;
+	}
 
   // ====================================
   // RECOMPENSA ESPECIAL DOS CHEFES
@@ -931,5 +1076,179 @@ private void entregarRecompensa() {
      this.multiplicadorExperiencia =
          Math.max(1, multiplicador);
  }
+ 
+
+//========================================
+//SISTEMA DE TROCA DE POKÉMON
+//V7.5.0
+//========================================
+
+public EquipePokemon getEquipeJogador() {
+
+  return equipeJogador;
+}
+
+public boolean podeTrocarPokemon() {
+
+    return ativa
+        && equipeJogador != null
+        && !turnoEmAndamento
+        && !possuiMensagens()
+        && !trocaAdversarioPendente
+        && equipeJogador.buscarProximoDisponivel() != -1;
+}
+
+
+public boolean trocarPokemon(int indice) {
+
+  if (!podeTrocarPokemon()) {
+
+      return false;
+  }
+
+  Pokemon anterior = jogador;
+
+  boolean obrigatoria = trocaObrigatoria;
+
+  // Verificar se a troca é válida
+
+  if (!equipeJogador.trocarPokemon(indice)) {
+
+      return false;
+  }
+
+  // Limpar efeitos do Pokémon anterior
+
+  anterior.resetarStatusBatalha();
+
+  anterior.evolucaoAutomatica = true;
+
+  // Atualizar Pokémon ativo
+
+  jogador = equipeJogador.getPokemonAtivo();
+
+  jogador.evolucaoAutomatica = false;
+
+  jogador.resetarStatusBatalha();
+
+  trocaObrigatoria = false;
+
+  registrarMensagem(
+      "Felipe enviou " + jogador.nome + "!"
+  );
+
+  // ====================================
+  // TROCA VOLUNTÁRIA
+  // ====================================
+
+  if (!obrigatoria) {
+
+      Golpe golpeAdversario =
+          InteligenciaArtificial.escolherGolpe(
+              adversario, jogador
+          );
+
+      if (golpeAdversario == null) {
+
+          golpeAdversario =
+              adversario.criarStruggle();
+      }
+
+      final Golpe golpeFinal = golpeAdversario;
+
+      turnoEmAndamento = true;
+
+      filaAcoes.clear();
+
+      // O adversário poderá atacar
+      // após a troca voluntária
+
+      filaAcoes.offer(() -> {
+
+          executarGolpe(
+              adversario,
+              jogador,
+              golpeFinal
+          );
+      });
+
+      filaAcoes.offer(() -> {
+
+          aplicarEfeitosFimTurno();
+      });
+  }
+
+  return true;
+}
+
+
+//========================================
+//SISTEMA DE EQUIPE ADVERSÁRIA
+//========================================
+
+public int getQuantidadeAdversarios() {
+
+ return equipeAdversaria == null
+     ? 1 : equipeAdversaria.size();
+}
+
+public int getIndiceAdversario() {
+
+ return indiceAdversario;
+}
+
+//VERIFICAR PRÓXIMO ADVERSÁRIO
+
+public boolean possuiProximoAdversario() {
+
+ return equipeAdversaria != null
+     && indiceAdversario + 1
+        < equipeAdversaria.size();
+}
+
+//ENVIAR PRÓXIMO ADVERSÁRIO
+
+public boolean enviarProximoAdversario() {
+
+ if (!ativa ||
+     !trocaAdversarioPendente ||
+     turnoEmAndamento ||
+     possuiMensagens() ||
+     !possuiProximoAdversario()) {
+
+     return false;
+ }
+
+ // Limpar efeitos do adversário anterior
+
+ adversario.resetarStatusBatalha();
+
+ // Avançar para o próximo Pokémon
+
+ indiceAdversario++;
+
+ adversario = equipeAdversaria.get(
+     indiceAdversario
+ );
+
+ adversario.resetarStatusBatalha();
+
+ trocaAdversarioPendente = false;
+
+ registrarMensagem(
+     "O adversario enviou "
+     + adversario.nome + "!"
+ );
+
+ System.out.println(
+     "Adversario "
+     + (indiceAdversario + 1)
+     + "/" + getQuantidadeAdversarios()
+ );
+
+ return true;
+}
+
+
 
 }

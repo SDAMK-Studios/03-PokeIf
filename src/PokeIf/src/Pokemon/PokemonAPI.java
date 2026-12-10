@@ -7,6 +7,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.imageio.ImageIO;
 
 import com.google.gson.JsonObject;
@@ -363,6 +366,140 @@ public static Pokemon carregarPokemonChefe(
 }
 
 
+//========================================
+//CARREGAR SEGUNDO POKÉMON DO CHEFE
+//V7.5.0 - SISTEMA DE EQUIPES
+//========================================
+
+public static Pokemon carregarSegundoPokemonChefe(
+     Chefe chefe) throws Exception {
+
+ if (chefe == null) {
+
+     throw new IllegalArgumentException(
+         "Chefe invalido!"
+     );
+ }
+
+ if (!chefe.possuiSegundoPokemon()) {
+
+     throw new IllegalArgumentException(
+         "O chefe nao possui segundo Pokemon!"
+     );
+ }
+
+ // Buscar Pokémon na API
+
+ Pokemon pokemon = buscarPokemon(
+     chefe.segundoPokemonAdversario
+ );
+
+ // Definir nível
+
+ pokemon.definirNivel(
+     chefe.segundoNivelAdversario
+ );
+
+ // Impedir evolução automática
+
+ pokemon.evolucaoAutomatica = false;
+
+ // Carregar golpes personalizados
+
+ for (String nomeGolpe :
+      chefe.segundosGolpesAdversario) {
+
+     Golpe golpe = buscarGolpe(nomeGolpe);
+
+     if (!pokemon.aprenderGolpe(golpe)) {
+
+         throw new Exception(
+             "Erro ao carregar golpe: "
+             + nomeGolpe
+         );
+     }
+ }
+
+ // Verificar golpes
+
+ if (pokemon.getGolpes().isEmpty()) {
+
+     throw new Exception(
+         "Segundo Pokemon sem golpes!"
+     );
+ }
+
+ // Recuperar HP e PP
+
+ pokemon.recuperarTudo();
+
+ pokemon.resetarStatusBatalha();
+
+ // Informações no console
+
+ System.out.println("====================");
+ System.out.println("SEGUNDO POKEMON DO CHEFE");
+ System.out.println("====================");
+
+ System.out.println("Chefe: " + chefe.nome);
+
+ System.out.println("Pokemon: " + pokemon.nome);
+
+ System.out.println("Tipo: " + pokemon.tipo);
+
+ System.out.println("Nivel: " + pokemon.nivel);
+
+ System.out.println(
+     "HP: " + pokemon.hpAtual
+     + "/" + pokemon.hpMaximo
+ );
+
+ for (Golpe golpe : pokemon.getGolpes()) {
+
+     System.out.println(
+         golpe.nome + " | PP: "
+         + golpe.ppAtual + "/"
+         + golpe.ppMaximo
+     );
+ }
+
+ System.out.println("====================");
+
+ return pokemon;
+}
+
+//========================================
+//CARREGAR EQUIPE COMPLETA DO CHEFE
+//========================================
+
+public static List<Pokemon> carregarEquipeChefe(
+     Chefe chefe) throws Exception {
+
+ if (chefe == null) {
+
+     throw new IllegalArgumentException(
+         "Chefe invalido!"
+     );
+ }
+
+ List<Pokemon> equipe = new ArrayList<>();
+
+ equipe.add(carregarPokemonChefe(chefe));
+
+ if (chefe.possuiSegundoPokemon()) {
+
+     equipe.add(
+         carregarSegundoPokemonChefe(chefe)
+     );
+ }
+
+ System.out.println(
+     "Equipe adversaria carregada: "
+     + equipe.size() + " Pokemons"
+ );
+
+ return equipe;
+}
 
 //TESTAR POKÉMON COM GOLPES
 
