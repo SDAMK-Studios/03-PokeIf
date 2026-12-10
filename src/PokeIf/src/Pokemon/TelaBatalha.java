@@ -1046,27 +1046,35 @@ public void update() {
  }
  
 
+
+//========================================
 //ANIMAR BARRA DE EXPERIÊNCIA
+//========================================
 
 private void animarExperiencia() {
 
   Pokemon jogador = batalha.jogador;
 
-  // VELOCIDADE DA ANIMAÇÃO
-
-  double velocidadeXP = 5.0;
-
-  // VERIFICAR SUBIDA DE NÍVEL
+  // ====================================
+  // ANIMAR SUBIDAS DE NÍVEL
+  // ====================================
 
   if (nivelVisual < jogador.nivel) {
 
       int xpNecessario = nivelVisual * 100;
+
+      // A barra enche em aproximadamente
+      // 15 atualizações por nível
+      double velocidadeXP = Math.max(
+          5.0, xpNecessario / 15.0
+      );
 
       xpVisual = Math.min(
           xpNecessario,
           xpVisual + velocidadeXP
       );
 
+      // Passa para o próximo nível
       if (xpVisual >= xpNecessario) {
 
           nivelVisual++;
@@ -1077,7 +1085,24 @@ private void animarExperiencia() {
       return;
   }
 
-  // ATUALIZAR EXPERIÊNCIA RESTANTE
+  // ====================================
+  // VERIFICAR NÍVEL MÁXIMO
+  // ====================================
+
+  if (nivelVisual >= Pokemon.NIVEL_MAXIMO) {
+
+      xpVisual = jogador.experiencia;
+
+      return;
+  }
+
+  // ====================================
+  // ANIMAR EXPERIÊNCIA RESTANTE
+  // ====================================
+
+  double velocidadeXP = Math.max(
+      5.0, nivelVisual * 100 / 30.0
+  );
 
   if (xpVisual < jogador.experiencia) {
 
@@ -1085,6 +1110,10 @@ private void animarExperiencia() {
           jogador.experiencia,
           xpVisual + velocidadeXP
       );
+
+  } else if (xpVisual > jogador.experiencia) {
+
+      xpVisual = jogador.experiencia;
   }
 }
 

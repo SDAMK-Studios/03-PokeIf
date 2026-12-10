@@ -19,6 +19,7 @@ import javax.swing.JPanel;
 
 import Entity.Player;
 import Entity.NPC;
+import Entity.NPCChefe;
 import Entity.GerenciadorNPC;
 import Entity.GerenciadorNPCChefes;
 
@@ -39,13 +40,13 @@ import Pokemon.TelaEvolucao;
 // ============================================
 
 import Pokemon.Campanha;
+import Pokemon.Chefe;
 
 // ============================================
 // IMPORTAÇÃO DOS MAPAS
 // ============================================
 
 import tile.TileManager;
-
 
 public class PainelDeJogo extends JPanel implements Runnable {
 
@@ -55,20 +56,15 @@ public class PainelDeJogo extends JPanel implements Runnable {
     // 1. CONFIGURAÇÕES DA TELA
     // ========================================
 
-    // Tamanho original de cada tile em pixels
     final int originalTileSize = 16;
-
-    // Escala de ampliação dos tiles
     final int scale = 3;
 
-    // Tamanho final de cada tile: 48 pixels
     public final int tileSize = originalTileSize * scale;
 
-    // Quantidade de colunas e linhas da tela
     public final int maxScreenCol = 16;
     public final int maxScreenRow = 12;
 
-    // Resolução da janela: 768 x 576
+    // Resolução: 768 x 576
     public final int screenWidth = tileSize * maxScreenCol;
     public final int screenHeight = tileSize * maxScreenRow;
 
@@ -86,61 +82,52 @@ public class PainelDeJogo extends JPanel implements Runnable {
     // 3. CONFIGURAÇÕES DE FPS
     // ========================================
 
-    // Quantidade desejada de atualizações por segundo
     int FPS = 60;
 
-    // Thread responsável pelo loop do jogo
     Thread gameThread;
 
     // ========================================
-    // 4. SISTEMAS PRINCIPAIS DO JOGO
+    // 4. SISTEMAS PRINCIPAIS
     // ========================================
 
-    // Gerenciador dos mapas
-    public TileManager tileM = new TileManager(this);
+    public TileManager tileM =
+        new TileManager(this);
 
-    // Gerenciador dos comandos do teclado
-    KeyHandler KeyH = new KeyHandler(this);
+    KeyHandler KeyH =
+        new KeyHandler(this);
 
     // ========================================
-    // 5. SISTEMA DE CAMPANHA - V7.4.0
+    // 5. SISTEMA DE CAMPANHA
     // ========================================
 
-    // Controla os quatro chefes e os desbloqueios
-    public Campanha campanha = new Campanha();
+    public Campanha campanha =
+        new Campanha();
 
     // ========================================
     // 6. SISTEMA DE POKÉMON
     // ========================================
 
-    // Armazena os Pokémon do jogador
     public EquipePokemon equipePokemon =
         new EquipePokemon();
 
-    // Tela das batalhas Pokémon
     public TelaBatalha telaBatalha =
         new TelaBatalha();
 
-    // Tela de transformação dos Pokémon
     public TelaEvolucao telaEvolucao =
         new TelaEvolucao();
 
-    // Menu de informações da equipe
     public MenuPokemon menuPokemon =
         new MenuPokemon(equipePokemon);
 
-    // Tela de escolha do Pokémon inicial
     public SelecaoPokemon selecaoPokemon;
 
     // ========================================
     // 7. SISTEMA DE COLISÕES E JOGADOR
     // ========================================
 
-    // Responsável por impedir passagem por obstáculos
     public CollisionChecker cChecker =
         new CollisionChecker(this);
 
-    // Felipe, personagem principal do jogo
     public Player player =
         new Player(this, KeyH);
 
@@ -148,37 +135,45 @@ public class PainelDeJogo extends JPanel implements Runnable {
     // 8. SISTEMA DE NPCs
     // ========================================
 
-    // NPC da recepção
-    public NPC tioRecepcao = new NPC(this);
+    public NPC tioRecepcao =
+        new NPC(this);
 
-    // Gerencia os NPCs comuns presentes nos mapas
     public GerenciadorNPC gerenciadorNPC =
         new GerenciadorNPC(this);
 
-    // Gerencia os quatro NPCs chefes da campanha
-    // Novo sistema da V7.4.0
     public GerenciadorNPCChefes gerenciadorNPCChefes =
         new GerenciadorNPCChefes(this);
 
     // ========================================
-    // 9. SISTEMA DE DIÁLOGOS
+    // 9. SISTEMA DE DIÁLOGOS E GAME OVER
     // ========================================
 
-    public Dialogo dialogo = new Dialogo(this);
+    public Dialogo dialogo =
+        new Dialogo(this);
+
+    // Tela de Game Over
+    public TelaGameOver telaGameOver =
+        new TelaGameOver(this);
+
+    // Solicitação de reinício da campanha
+    private volatile boolean reiniciarSolicitado = false;
+
+    // Chefe aguardando o início da batalha
+    private Chefe chefePendente = null;
+
+    // Chefe enfrentado na batalha atual
+    private Chefe chefeEmBatalha = null;
 
     // ========================================
     // 10. CATRACAS E TRANSIÇÕES
     // ========================================
 
-    // Sistema de acesso às catracas
     public Catraca catraca =
         new Catraca(tileM.mapScale);
 
-    // Gerencia as passagens entre os mapas
     public TransicaoMapa transicao =
         new TransicaoMapa(this);
 
-    // Identificador do mapa atual
     public int mapaAtual = 1;
 
     // ========================================
@@ -192,24 +187,18 @@ public class PainelDeJogo extends JPanel implements Runnable {
             new Dimension(screenWidth, screenHeight)
         );
 
-        // Define a cor de fundo
         this.setBackground(Color.BLACK);
 
-        // Reduz problemas visuais na renderização
         this.setDoubleBuffered(true);
 
-        // Adiciona os controles do teclado
         this.addKeyListener(KeyH);
 
-        // Permite que o painel receba comandos
         this.setFocusable(true);
 
-        // Carrega as colisões do mapa inicial
+        // Carrega as colisões iniciais
         cChecker.loadMap001Collisions();
 
-        // ====================================
-        // INICIALIZAR SELEÇÃO DE POKÉMON
-        // ====================================
+        // Inicializa a seleção de Pokémon
 
         try {
 
@@ -225,17 +214,12 @@ public class PainelDeJogo extends JPanel implements Runnable {
             e.printStackTrace();
         }
 
-        // ====================================
-        // CARREGAR OS CHEFES DA CAMPANHA
-        // ====================================
-
-        // Carrega os sprites e cadastra os quatro
-        // chefes em suas respectivas posições
+        // Carrega os quatro chefes
         carregarChefes();
     }
 
     // ========================================
-    // 12. INICIALIZAÇÃO DA THREAD DO JOGO
+    // 12. INICIALIZAÇÃO DA THREAD
     // ========================================
 
     public void startGameThread() {
@@ -252,20 +236,17 @@ public class PainelDeJogo extends JPanel implements Runnable {
     @Override
     public void run() {
 
-        // Intervalo entre atualizações em nanossegundos
         double drawInterval = 1000000000.0 / FPS;
 
-        // Controla quando o jogo deve ser atualizado
         double delta = 0;
 
         long lastTime = System.nanoTime();
         long currentTime;
 
-        // Variáveis utilizadas para calcular o FPS
         long timer = 0;
+
         int drawCount = 0;
 
-        // Mantém o jogo funcionando
         while (gameThread != null) {
 
             currentTime = System.nanoTime();
@@ -278,6 +259,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
             lastTime = currentTime;
 
             // Atualiza e redesenha o jogo
+
             if (delta >= 1) {
 
                 update();
@@ -289,7 +271,8 @@ public class PainelDeJogo extends JPanel implements Runnable {
                 drawCount++;
             }
 
-            // Exibe o FPS a cada segundo
+            // Exibe FPS no console
+
             if (timer >= 1000000000) {
 
                 System.out.println(
@@ -304,16 +287,35 @@ public class PainelDeJogo extends JPanel implements Runnable {
     }
 
     // ========================================
-    // 14. ATUALIZAÇÃO PRINCIPAL DO JOGO
+    // 14. ATUALIZAÇÃO PRINCIPAL
     // ========================================
 
     public void update() {
 
         // ====================================
+        // 14.0 - GAME OVER
+        // ====================================
+
+        // Processa a solicitação de reinício
+        if (reiniciarSolicitado) {
+
+            reiniciarSolicitado = false;
+
+            reiniciarCampanha();
+
+            return;
+        }
+
+        // Bloqueia a exploração durante Game Over
+        if (telaGameOver.ativo) {
+
+            return;
+        }
+
+        // ====================================
         // 14.1 - TELA DE EVOLUÇÃO
         // ====================================
 
-        // Suspende a exploração durante a evolução
         if (telaEvolucao.ativo) {
 
             telaEvolucao.update();
@@ -325,7 +327,6 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // 14.2 - TELA DE BATALHA
         // ====================================
 
-        // Suspende a exploração durante a batalha
         if (telaBatalha.ativo) {
 
             telaBatalha.update();
@@ -334,25 +335,46 @@ public class PainelDeJogo extends JPanel implements Runnable {
         }
 
         // ====================================
-        // 14.3 - EVOLUÇÃO APÓS A BATALHA
+        // 14.3 - RESULTADO E EVOLUÇÃO
         // ====================================
 
         if (telaBatalha.batalha != null &&
             !telaBatalha.batalha.ativa) {
 
-            // Verifica se o jogador venceu
-            // e possui uma evolução pendente
-            if (telaBatalha.batalha.vitoria &&
-                telaBatalha.batalha.jogador.evolucaoPendente) {
+            Pokemon jogador =
+                telaBatalha.batalha.jogador;
 
-                telaEvolucao.iniciar(
-                    telaBatalha.batalha.jogador
-                );
+            // Processa resultados da campanha
+
+            if (chefeEmBatalha != null) {
+
+                processarResultadoChefe();
             }
 
-            // Limpa a batalha encerrada para
-            // evitar repetir a evolução
+            // Verifica evolução pendente
+
+            if (telaBatalha.batalha.vitoria &&
+                jogador.evolucaoPendente) {
+
+                telaEvolucao.iniciar(jogador);
+
+            } else {
+
+                jogador.evolucaoAutomatica = true;
+            }
+
+            // Limpa a batalha encerrada
+
             telaBatalha.batalha = null;
+
+            // Impede exploração após Game Over
+
+            if (telaGameOver.ativo) {
+
+                return;
+            }
+
+            // Aguarda a evolução
 
             if (telaEvolucao.ativo) {
 
@@ -364,7 +386,6 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // 14.4 - SELEÇÃO DO POKÉMON INICIAL
         // ====================================
 
-        // Impede movimentação antes da escolha
         if (selecaoPokemon == null ||
             selecaoPokemon.ativo) {
 
@@ -372,10 +393,9 @@ public class PainelDeJogo extends JPanel implements Runnable {
         }
 
         // ====================================
-        // 14.5 - MENU DA EQUIPE POKÉMON
+        // 14.5 - MENU DA EQUIPE
         // ====================================
 
-        // Bloqueia a exploração com o menu aberto
         if (menuPokemon.ativo) {
 
             return;
@@ -387,23 +407,31 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         if (dialogo.ativo) {
 
-            // Fecha o diálogo ao pressionar E
             if (KeyH.interactPressed) {
 
                 dialogo.fechar();
 
                 KeyH.interactPressed = false;
+
+                // Inicia batalha após o diálogo
+
+                if (chefePendente != null) {
+
+                    Chefe chefe = chefePendente;
+
+                    chefePendente = null;
+
+                    iniciarBatalhaChefe(chefe);
+                }
             }
 
             return;
         }
 
         // ====================================
-        // 14.7 - TROCA DE MAPAS
+        // 14.7 - TROCA MANUAL DE MAPAS
         // ====================================
 
-        // Bloqueia novamente a entrada da catraca
-        // durante uma troca manual de mapa
         if (KeyH.mapToLoad != 0) {
 
             catraca.bloquearEntrada();
@@ -411,8 +439,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         switch (KeyH.mapToLoad) {
 
-            // MAPA 1 - ÁREA EXTERNA
-            // Localização de Igor Pain
+            // MAP001 - ÁREA EXTERNA
 
             case 1:
 
@@ -426,8 +453,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
                 break;
 
-            // MAPA 2 - RECEPÇÃO E CATRACAS
-            // Localização de Godtheus
+            // MAP002 - RECEPÇÃO
 
             case 2:
 
@@ -442,8 +468,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
                 break;
 
-            // MAPA 3 - CORREDOR
-            // Localização de Tho+ e Oger
+            // MAP003 - CORREDOR
 
             case 3:
 
@@ -458,8 +483,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
                 break;
 
-            // MAPA 4 - SALA DE AULA / LABORATÓRIO
-            // Objetivo final da campanha
+            // MAP004 - LABORATÓRIO
 
             case 4:
 
@@ -475,18 +499,16 @@ public class PainelDeJogo extends JPanel implements Runnable {
                 break;
         }
 
-        // Limpa a solicitação de troca de mapa
         KeyH.mapToLoad = 0;
 
         // ====================================
-        // 14.8 - INTERAÇÕES
+        // 14.8 - SISTEMA DE INTERAÇÕES
         // ====================================
 
         if (KeyH.interactPressed) {
 
             KeyH.interactPressed = false;
 
-            // Calcula a área de colisão do jogador
             Rectangle areaJogador = new Rectangle(
 
                 player.worldX + player.solidArea.x,
@@ -502,51 +524,66 @@ public class PainelDeJogo extends JPanel implements Runnable {
             // INTERAÇÃO COM A CATRACA
             // ================================
 
-            // A catraca possui prioridade sobre os NPCs
             if (mapaAtual == 2 &&
                 catraca.estaProximo(areaJogador) &&
                 !catraca.isEntradaLiberada()) {
 
-                // Abre a janela de senha da catraca
-                catraca.solicitarSenha();
+                // Exige a vitória contra Igor Pain
 
-                // Interrompe a movimentação
-                KeyH.upPressed = false;
-                KeyH.downPressed = false;
-                KeyH.leftPressed = false;
-                KeyH.rightPressed = false;
+                if (!campanha.isCatracaLiberada()) {
 
-                KeyH.interactPressed = false;
+                    dialogo.abrir(
+                        "Catraca",
+                        "Acesso bloqueado!\n"
+                        + "Derrote Igor Pain para conseguir "
+                        + "a senha da catraca."
+                    );
 
-                // Devolve o foco ao jogo
+                } else {
+
+                    // Solicita a senha
+
+                    catraca.solicitarSenha();
+                }
+
+                limparComandos();
+
                 requestFocusInWindow();
 
-            } else {
+                return;
+            }
 
-                // ============================
-                // INTERAÇÃO COM NPCs COMUNS
-                // ============================
+            // ================================
+            // INTERAÇÃO COM OS CHEFES
+            // ================================
 
-                NPC npc =
-                    gerenciadorNPC.buscarNPCProximo();
+            NPCChefe npcChefe =
+                gerenciadorNPCChefes.buscarChefeProximo();
 
-                if (npc != null) {
+            if (npcChefe != null) {
 
-                	// Abre o diálogo conforme o progresso da campanha
+                interagirComChefe(npcChefe);
 
-                	dialogo.abrir(
-                	    npc.nome,
-                	    npc.getDialogo()
-                	);
+                return;
+            }
 
-                    // Interrompe a movimentação
-                    KeyH.upPressed = false;
-                    KeyH.downPressed = false;
-                    KeyH.leftPressed = false;
-                    KeyH.rightPressed = false;
+            // ================================
+            // INTERAÇÃO COM NPCs COMUNS
+            // ================================
 
-                    return;
-                }
+            NPC npc =
+                gerenciadorNPC.buscarNPCProximo();
+
+            if (npc != null) {
+
+                dialogo.abrir(
+                    npc.nome,
+                    npc.getDialogo()
+                );
+
+                limparComandos();
+
+                return;
             }
         }
 
@@ -576,11 +613,27 @@ public class PainelDeJogo extends JPanel implements Runnable {
     @Override
     protected void paintComponent(Graphics g) {
 
-        // Limpa o painel antes de desenhar
         super.paintComponent(g);
 
-        // Cria um contexto gráfico independente
-        Graphics2D g2 = (Graphics2D) g.create();
+        Graphics2D g2 =
+            (Graphics2D) g.create();
+
+        // ====================================
+        // 15.0 - GAME OVER
+        // ====================================
+
+        if (telaGameOver.ativo) {
+
+            telaGameOver.draw(
+                g2,
+                screenWidth,
+                screenHeight
+            );
+
+            g2.dispose();
+
+            return;
+        }
 
         // ====================================
         // 15.1 - TELA DE EVOLUÇÃO
@@ -631,7 +684,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
             );
 
         // ====================================
-        // 15.4 - SELEÇÃO DO POKÉMON INICIAL
+        // 15.4 - SELEÇÃO DO POKÉMON
         // ====================================
 
         } else if (selecaoPokemon.ativo) {
@@ -654,83 +707,83 @@ public class PainelDeJogo extends JPanel implements Runnable {
                 screenHeight
             );
 
-         // ====================================
-         // 15.6 - EXPLORAÇÃO NORMAL
-         // ====================================
+        // ====================================
+        // 15.6 - EXPLORAÇÃO NORMAL
+        // ====================================
 
-         } else {
+        } else {
 
-             // Desenha o cenário do mapa atual
-             tileM.draw(g2);
+            // Desenha o mapa
+            tileM.draw(g2);
 
-             // Desenha os NPCs comuns
-             gerenciadorNPC.draw(g2);
+            // Desenha NPCs comuns
+            gerenciadorNPC.draw(g2);
 
-             // Desenha os quatro chefes
-             gerenciadorNPCChefes.draw(
-                 g2,
-                 tileM.cameraX,
-                 tileM.cameraY
-             );
+            // Desenha os chefes
+            gerenciadorNPCChefes.draw(
+                g2,
+                tileM.cameraX,
+                tileM.cameraY
+            );
 
-             // Desenha Felipe
-             player.draw(g2);
+            // Desenha Felipe
+            player.draw(g2);
 
-             // Desenha os diálogos
-             dialogo.draw(g2);
-         }
+            // Desenha os diálogos
+            dialogo.draw(g2);
+        }
 
-         // Libera os recursos gráficos
-         g2.dispose();
-         }
+        g2.dispose();
+    }
 
     // ========================================
     // 16. INICIAR BATALHA DE TESTE
     // ========================================
 
-    // Método temporário acionado pela tecla B
     public void iniciarBatalhaTeste() {
 
-        // Impede iniciar outra batalha durante
-        // uma batalha ou evolução
-        if (telaBatalha.ativo ||
-            telaEvolucao.ativo) {
+        // Impede conflitos entre telas
+
+        if (telaGameOver.ativo ||
+            telaBatalha.ativo ||
+            telaEvolucao.ativo ||
+            telaBatalha.batalha != null ||
+            dialogo.ativo ||
+            menuPokemon.ativo ||
+            selecaoPokemon == null ||
+            selecaoPokemon.ativo) {
 
             return;
         }
 
-        // Obtém o Pokémon principal da equipe
         Pokemon jogador =
             equipePokemon.getPokemonPrincipal();
 
-        if (jogador == null) {
+        if (jogador == null ||
+            jogador.estaDerrotado()) {
 
             return;
         }
 
         try {
 
-            // Carrega o adversário pela PokéAPI
             Pokemon adversario =
                 PokemonAPI.buscarPokemon("bulbasaur");
 
-            // Carrega os golpes iniciais do adversário
-            PokemonAPI.carregarGolpesIniciais(adversario);
+            PokemonAPI.carregarGolpesIniciais(
+                adversario
+            );
 
-            // Inicia a batalha
+            // Batalha comum, sem chefe oficial
+
+            chefeEmBatalha = null;
+
             telaBatalha.iniciar(
                 jogador,
                 adversario
             );
 
-            // Interrompe a movimentação do personagem
-            KeyH.upPressed = false;
-            KeyH.downPressed = false;
-            KeyH.leftPressed = false;
-            KeyH.rightPressed = false;
-
-            KeyH.interactPressed = false;
-            KeyH.mapToLoad = 0;
+            limparComandos();
 
         } catch (Exception e) {
 
@@ -744,7 +797,6 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
     // ========================================
     // 17. CARREGAMENTO DOS CHEFES
-    // V7.4.0 - SISTEMA DE CAMPANHA
     // ========================================
 
     private void carregarChefes() {
@@ -757,13 +809,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // 17.1 - IGOR PAIN
         // ====================================
 
-        // Primeiro chefe da campanha
-        // Mapa: Map001
-        // Local: próximo às plantas
-        // Recompensas planejadas:
-        // Nível 16, primeira evolução e senha
-        
-        
+        // Próximo às plantas do Map001
 
         gerenciadorNPCChefes.adicionarChefe(
             "Igor Pain",
@@ -776,11 +822,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // 17.2 - GODTHEUS
         // ====================================
 
-        // Segundo chefe da campanha
-        // Mapa: Map002
-        // Local: depois das catracas
-        // Recompensas planejadas:
-        // Nível 25, novo golpe e recuperação
+        // Depois das catracas do Map002
 
         gerenciadorNPCChefes.adicionarChefe(
             "Godtheus",
@@ -789,28 +831,31 @@ public class PainelDeJogo extends JPanel implements Runnable {
             96
         );
 
-	     // THO+ - MAP003
-	     // Próximo à primeira porta azul do corredor
-	
-	     gerenciadorNPCChefes.adicionarChefe(
-	         "Tho+",
-	         3,
-	         240,
-	         240
-	     );
+        // ====================================
+        // 17.3 - THO+
+        // ====================================
+
+        // Próximo à primeira porta azul
+
+        gerenciadorNPCChefes.adicionarChefe(
+            "Tho+",
+            3,
+            240,
+            240
+        );
 
         // ====================================
         // 17.4 - OGER
-	        // ====================================
-	    // OGER - MAP003
-		// Ao lado direito da segunda porta azul
-	
-		gerenciadorNPCChefes.adicionarChefe(
-		     "Oger",
-		      3,
-		      768,
-		      96
-		  );
+        // ====================================
+
+        // Ao lado direito da segunda porta azul
+
+        gerenciadorNPCChefes.adicionarChefe(
+            "Oger",
+            3,
+            768,
+            96
+        );
 
         // ====================================
         // RESULTADO DO CARREGAMENTO
@@ -839,5 +884,512 @@ public class PainelDeJogo extends JPanel implements Runnable {
         }
 
         System.out.println("====================");
+    }
+
+    // ========================================
+    // 18. INTERAÇÃO COM OS CHEFES
+    // ========================================
+
+    private void interagirComChefe(NPCChefe npc) {
+
+        Chefe chefe = npc.chefe;
+
+        chefePendente = null;
+
+        limparComandos();
+
+        // ====================================
+        // 18.1 - CHEFE JÁ DERROTADO
+        // ====================================
+
+        if (chefe.foiDerrotado()) {
+
+            // Igor Pain permite treinamentos
+
+            if (chefe.ordem == 1) {
+
+                chefePendente = chefe;
+
+                dialogo.abrir(
+                    chefe.nome,
+                    "Voltou para treinar, Felipe?\n"
+                    + "Posso recuperar seu Pokémon "
+                    + "e ajudá-lo a ficar mais forte.\n"
+                    + "Pressione E para iniciar o treinamento!"
+                );
+
+            } else {
+
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoVitoria
+                );
+            }
+
+            return;
+        }
+
+        // ====================================
+        // 18.2 - CHEFE BLOQUEADO
+        // ====================================
+
+        if (!campanha.getGerenciadorChefes()
+                .podeEnfrentar(chefe)) {
+
+            dialogo.abrir(
+                chefe.nome,
+                chefe.dialogoBloqueado
+            );
+
+            return;
+        }
+
+        // ====================================
+        // 18.3 - CHEFE DISPONÍVEL
+        // ====================================
+
+        chefePendente = chefe;
+
+        dialogo.abrir(
+            chefe.nome,
+            chefe.dialogoInicial
+        );
+
+        System.out.println(
+            "Interacao com chefe: " + chefe.nome
+        );
+    }
+
+    // ========================================
+    // 19. INICIAR BATALHA CONTRA CHEFE
+    // ========================================
+
+    private void iniciarBatalhaChefe(Chefe chefe) {
+
+        if (chefe == null ||
+            telaGameOver.ativo ||
+            telaBatalha.ativo ||
+            telaEvolucao.ativo ||
+            telaBatalha.batalha != null) {
+
+            return;
+        }
+
+        // ====================================
+        // 19.1 - IDENTIFICAR TREINAMENTO
+        // ====================================
+
+        boolean treinamento =
+            chefe.ordem == 1 &&
+            chefe.foiDerrotado();
+
+        // Verifica ordem da campanha
+
+        if (!treinamento &&
+            !campanha.getGerenciadorChefes()
+                .podeEnfrentar(chefe)) {
+
+            return;
+        }
+
+        Pokemon jogador =
+            equipePokemon.getPokemonPrincipal();
+
+        if (jogador == null) {
+
+            return;
+        }
+
+        // Impede batalha oficial com 0 HP
+
+        if (!treinamento &&
+            jogador.estaDerrotado()) {
+
+            dialogo.abrir(
+                chefe.nome,
+                "Seu Pokémon está sem energia!\n"
+                + "Recupere-o antes de batalhar."
+            );
+
+            return;
+        }
+
+        try {
+
+            // Carrega o Pokémon adversário
+
+            Pokemon adversario =
+                PokemonAPI.carregarPokemonChefe(chefe);
+
+            // ================================
+            // 19.2 - CONFIGURAR TREINAMENTO
+            // ================================
+
+            if (treinamento) {
+
+                // Adversário acompanha o nível
+                // do Pokémon de Felipe
+
+                adversario.definirNivel(
+                    jogador.nivel
+                );
+
+                // Recuperação antes do treinamento
+
+                jogador.recuperarTudo();
+
+                jogador.resetarStatusBatalha();
+
+                System.out.println(
+                    "HP e PP recuperados para treinamento!"
+                );
+            }
+
+            // ================================
+            // 19.3 - INICIAR BATALHA
+            // ================================
+
+            telaBatalha.iniciar(
+                jogador,
+                adversario
+            );
+
+            chefeEmBatalha = chefe;
+
+            // Recompensa especial apenas
+            // na primeira vitória oficial
+
+            if (!treinamento) {
+
+                telaBatalha.batalha.definirNivelRecompensa(
+                    chefe.nivelRecompensa
+                );
+            }
+
+            limparComandos();
+
+            System.out.println("====================");
+
+            if (treinamento) {
+
+                System.out.println(
+                    "TREINAMENTO COM IGOR PAIN"
+                );
+
+            } else {
+
+                System.out.println(
+                    "BATALHA OFICIAL CONTRA "
+                    + chefe.nome.toUpperCase()
+                );
+            }
+
+            System.out.println(
+                "Nivel adversario: "
+                + adversario.nivel
+            );
+
+            System.out.println("====================");
+
+        } catch (Exception e) {
+
+            chefeEmBatalha = null;
+
+            System.err.println(
+                "Erro ao iniciar batalha contra "
+                + chefe.nome
+            );
+
+            e.printStackTrace();
+
+            dialogo.abrir(
+                chefe.nome,
+                "Não foi possível iniciar a batalha.\n"
+                + "Verifique a conexão e tente novamente."
+            );
+        }
+    }
+
+    // ========================================
+    // 20. PROCESSAR RESULTADO CONTRA CHEFE
+    // ========================================
+
+    private void processarResultadoChefe() {
+
+        if (chefeEmBatalha == null ||
+            telaBatalha.batalha == null) {
+
+            return;
+        }
+
+        Chefe chefe = chefeEmBatalha;
+
+        Pokemon jogador =
+            telaBatalha.batalha.jogador;
+
+        // Impede processamento duplicado
+
+        chefeEmBatalha = null;
+
+        jogador.resetarStatusBatalha();
+
+        // ====================================
+        // 20.1 - VITÓRIA CONTRA O CHEFE
+        // ====================================
+
+        if (telaBatalha.batalha.vitoria) {
+
+            boolean primeiraVitoria =
+                !chefe.foiDerrotado();
+
+            if (primeiraVitoria) {
+
+                // Registra a vitória na campanha
+
+                campanha.registrarVitoria(chefe);
+
+                // ============================
+                // BÔNUS DA PRIMEIRA VITÓRIA
+                // CONTRA IGOR PAIN
+                // ============================
+
+                if (chefe.ordem == 1) {
+
+                    jogador.recuperarTudo();
+
+                    System.out.println(
+                        "Bonus da primeira vitoria!"
+                    );
+
+                    System.out.println(
+                        "HP e PP completamente recuperados!"
+                    );
+                }
+
+                // Exibe o diálogo de vitória
+
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoVitoria
+                );
+
+            } else {
+
+                // Vitória durante treinamento
+                // Recompensa normal de XP
+
+                dialogo.abrir(
+                    chefe.nome,
+                    "Excelente treinamento, Felipe!\n"
+                    + "Continue fortalecendo seu Pokémon!"
+                );
+            }
+
+            System.out.println(
+                "Objetivo atual: "
+                + campanha.getObjetivoAtual()
+            );
+
+        // ====================================
+        // 20.2 - DERROTA CONTRA O CHEFE
+        // ====================================
+
+        } else {
+
+            // ================================
+            // GAME OVER
+            // Derrota antes da primeira vitória
+            // contra Igor Pain
+            // ================================
+
+            if (chefe.ordem == 1 &&
+                !chefe.foiDerrotado()) {
+
+                dialogo.fechar();
+
+                chefePendente = null;
+
+                limparComandos();
+
+                telaGameOver.abrir();
+
+            // ================================
+            // DERROTA DURANTE TREINAMENTO
+            // ================================
+
+            } else if (chefe.ordem == 1 &&
+                       chefe.foiDerrotado()) {
+
+                dialogo.abrir(
+                    chefe.nome,
+                    "Ainda precisamos treinar mais, Felipe!\n"
+                    + "Volte a falar comigo para tentar novamente."
+                );
+
+            // ================================
+            // DERROTA CONTRA OUTROS CHEFES
+            // ================================
+
+            } else {
+
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoDerrota
+                    + "\nVolte para treinar com Igor Pain!"
+                );
+            }
+        }
+
+        // Restabelece a evolução automática
+
+        if (!jogador.evolucaoPendente) {
+
+            jogador.evolucaoAutomatica = true;
+        }
+
+        limparComandos();
+    }
+
+    // ========================================
+    // 21. SOLICITAR REINÍCIO DA CAMPANHA
+    // ========================================
+
+    public void solicitarReinicioCampanha() {
+
+        reiniciarSolicitado = true;
+    }
+
+    // ========================================
+    // 22. REINICIAR CAMPANHA
+    // ========================================
+
+    private void reiniciarCampanha() {
+
+        System.out.println("====================");
+        System.out.println("REINICIANDO CAMPANHA");
+        System.out.println("====================");
+
+        // ====================================
+        // 22.1 - LIMPAR COMANDOS
+        // ====================================
+
+        limparComandos();
+
+        // ====================================
+        // 22.2 - REINICIAR CAMPANHA
+        // ====================================
+
+        campanha = new Campanha();
+
+        chefePendente = null;
+
+        chefeEmBatalha = null;
+
+        // ====================================
+        // 22.3 - REINICIAR EQUIPE POKÉMON
+        // ====================================
+
+        equipePokemon = new EquipePokemon();
+
+        menuPokemon =
+            new MenuPokemon(equipePokemon);
+
+        // ====================================
+        // 22.4 - REINICIAR TELAS
+        // ====================================
+
+        telaBatalha = new TelaBatalha();
+
+        telaEvolucao = new TelaEvolucao();
+
+        dialogo.fechar();
+
+        // ====================================
+        // 22.5 - REINICIAR MAPA
+        // ====================================
+
+        mapaAtual = 1;
+
+        tileM.loadMap("/maps/Map001.png");
+
+        cChecker.loadMap001Collisions();
+
+        player.setDefaultValues();
+
+        player.collisionOn = false;
+
+        catraca.bloquearEntrada();
+
+        // ====================================
+        // 22.6 - REINICIAR NPCs
+        // ====================================
+
+        gerenciadorNPCChefes =
+            new GerenciadorNPCChefes(this);
+
+        carregarChefes();
+
+        gerenciadorNPC =
+            new GerenciadorNPC(this);
+
+        // ====================================
+        // 22.7 - SELECIONAR NOVO POKÉMON
+        // ====================================
+
+        selecaoPokemon = null;
+
+        try {
+
+            selecaoPokemon =
+                new SelecaoPokemon(equipePokemon);
+
+        } catch (Exception e) {
+
+            System.err.println(
+                "Erro ao reiniciar seleção de Pokémon."
+            );
+
+            e.printStackTrace();
+
+            // Mantém a tela de Game Over aberta
+            // para permitir uma nova tentativa
+
+            return;
+        }
+
+        // ====================================
+        // 22.8 - FINALIZAR REINÍCIO
+        // ====================================
+
+        tileM.updateCamera();
+
+        limparComandos();
+
+        telaGameOver.fechar();
+
+        requestFocusInWindow();
+
+        System.out.println(
+            "Campanha reiniciada com sucesso!"
+        );
+    }
+
+    // ========================================
+    // 23. LIMPAR COMANDOS DO TECLADO
+    // ========================================
+
+    private void limparComandos() {
+
+        KeyH.upPressed = false;
+
+        KeyH.downPressed = false;
+
+        KeyH.leftPressed = false;
+
+        KeyH.rightPressed = false;
+
+        KeyH.interactPressed = false;
+
+        KeyH.mapToLoad = 0;
     }
 }

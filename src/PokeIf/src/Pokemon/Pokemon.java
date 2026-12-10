@@ -140,13 +140,44 @@ public class Pokemon {
             0, Math.min(hpAtual, hpMaximo)
         );
     }
+    
+    
 
-    // EXPERIÊNCIA NECESSÁRIA
-
-    public int experienciaNecessaria() {
-
-        return nivel * 100;
-    }
+	 // ========================================
+	 // DEFINIR NÍVEL DO POKÉMON
+	 // V7.4.0 - SISTEMA DE CHEFES
+	 // ========================================
+	
+	 public void definirNivel(int novoNivel) {
+	
+	     // Limita o nível entre 1 e 100
+	     this.nivel = Math.max(
+	         1, Math.min(NIVEL_MAXIMO, novoNivel)
+	     );
+	
+	     // Reinicia a experiência
+	     this.experiencia = 0;
+	
+	     // Remove evoluções pendentes
+	     this.evolucaoPendente = false;
+	
+	     // Recalcula os atributos conforme o nível
+	     calcularAtributos();
+	
+	     // Recupera completamente o Pokémon
+	     recuperarTudo();
+	
+	     // Limpa efeitos de batalhas anteriores
+	     resetarStatusBatalha();
+		 }
+		
+	
+	    // EXPERIÊNCIA NECESSÁRIA
+	
+	    public int experienciaNecessaria() {
+	
+	        return nivel * 100;
+	    }
 
     // GANHAR EXPERIÊNCIA
 

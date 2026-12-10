@@ -6,56 +6,239 @@ import java.util.List;
 
 public class GerenciadorChefes {
 
-    private final List<Chefe> chefes = new ArrayList<>();
+    // ========================================
+    // 1. LISTA DOS CHEFES
+    // ========================================
 
-    // CONSTRUTOR
+    private final List<Chefe> chefes =
+        new ArrayList<>();
+
+    // ========================================
+    // 2. CONSTRUTOR
+    // ========================================
 
     public GerenciadorChefes() {
 
         cadastrarChefes();
     }
 
-    // CADASTRAR OS QUATRO CHEFES
+    // ========================================
+    // 3. CADASTRAR OS QUATRO CHEFES
+    // ========================================
 
     private void cadastrarChefes() {
 
-        chefes.add(new Chefe(
+        // ====================================
+        // CHEFE 01 - IGOR PAIN
+        // Professor de Biologia
+        // Tipo Planta
+        // ====================================
+
+        Chefe igor = new Chefe(
             "Igor Pain",
             1,
             16,
             "/bosses/igorpainp/"
-        ));
+        );
 
-        chefes.add(new Chefe(
+        igor.definirPokemon(
+            "ivysaur",
+            3
+        );
+
+        igor.definirGolpes(
+            "tackle",
+            "growl",
+            "vine-whip",
+            "leech-seed"
+        );
+
+		
+		igor.definirDialogos(
+		
+		    // Antes da batalha
+		    "Felipe! Está atrasado novamente?\n"
+		    + "Para conseguir a senha da catraca, "
+		    + "você precisa me vencer!\n"
+		    + "Pressione E para iniciar a batalha!",
+		
+		    // Após a vitória
+		    "Parabéns, Felipe! Você me derrotou!\n"
+		    + "A senha da catraca é: 22512067.\n"
+		    + "Recuperei o HP e o PP do seu Pokémon.\n"
+		    + "Agora procure Godtheus após as catracas!",
+		
+		    // Após a derrota
+		    "Você não conseguiu superar o primeiro desafio.\n"
+		    + "Reinicie a campanha para tentar novamente!",
+		
+		    // Chefe bloqueado
+		    "Prepare seu Pokémon antes da batalha!"
+		);
+
+
+        chefes.add(igor);
+
+        // ====================================
+        // CHEFE 02 - GODTHEUS
+        // Tipo Elétrico
+        // ====================================
+
+        Chefe godtheus = new Chefe(
             "Godtheus",
             2,
             25,
             "/bosses/godtheus/"
-        ));
+        );
 
-        chefes.add(new Chefe(
+        godtheus.definirPokemon(
+            "electabuzz",
+            16
+        );
+
+        godtheus.definirGolpes(
+            "quick-attack",
+            "thunder-punch",
+            "shock-wave",
+            "swift"
+        );
+
+        godtheus.definirDialogos(
+
+            // Antes da batalha
+            "Então você conseguiu derrotar Igor Pain?\n"
+            + "Vamos descobrir se está preparado "
+            + "para o próximo desafio!\n"
+            + "Prepare-se para uma batalha eletrizante!",
+
+            // Após a vitória
+            "Excelente trabalho, Felipe!\n"
+            + "A partir de agora, posso recuperar "
+            + "seus Pokémon gratuitamente.\n"
+            + "Procure Tho+ no corredor!",
+
+            // Após a derrota
+            "Ainda não foi dessa vez, Felipe!\n"
+            + "Tente novamente quando estiver preparado.",
+
+            // Chefe bloqueado
+            "Primeiro você precisa derrotar Igor Pain!"
+        );
+
+        chefes.add(godtheus);
+
+        // ====================================
+        // CHEFE 03 - THO+
+        // Tipo Psíquico
+        // ====================================
+
+        Chefe thomas = new Chefe(
             "Tho+",
             3,
             36,
             "/bosses/tho+/"
-        ));
+        );
 
-        chefes.add(new Chefe(
+        thomas.definirPokemon(
+            "kadabra",
+            25
+        );
+
+        thomas.definirGolpes(
+            "confusion",
+            "psybeam",
+            "psycho-cut",
+            "swift"
+        );
+
+        thomas.definirDialogos(
+
+            // Antes da batalha
+            "Felipe! Parece que você está atrasado.\n"
+            + "Para avançar pelo corredor, precisará "
+            + "demonstrar sua inteligência em batalha.\n"
+            + "Vamos testar sua estratégia!",
+
+            // Após a vitória
+            "Impressionante, Felipe!\n"
+            + "Você demonstrou uma excelente estratégia.\n"
+            + "Pode avançar. Oger está esperando por você!",
+
+            // Após a derrota
+            "A força nem sempre é suficiente.\n"
+            + "Repense sua estratégia e tente novamente!",
+
+            // Chefe bloqueado
+            "Você precisa derrotar Godtheus primeiro!"
+        );
+
+        chefes.add(thomas);
+
+        // ====================================
+        // CHEFE 04 - OGER
+        // Tipo Sombrio
+        // Chefe final da campanha
+        // ====================================
+
+        Chefe oger = new Chefe(
             "Oger",
             4,
             50,
             "/bosses/oger/"
-        ));
+        );
+
+        oger.definirPokemon(
+            "umbreon",
+            36
+        );
+
+        oger.definirGolpes(
+            "bite",
+            "quick-attack",
+            "feint-attack",
+            "shadow-ball"
+        );
+
+        oger.definirDialogos(
+
+            // Antes da batalha
+            "Felipe! Finalmente chegou!\n"
+            + "Você enfrentou todos os outros professores.\n"
+            + "Mas ainda falta superar o último desafio!",
+
+            // Após a vitória
+            "Parabéns, Felipe! Você conseguiu!\n"
+            + "Todos os desafios foram concluídos.\n"
+            + "Agora pode entrar no laboratório. Boa aula!",
+
+            // Após a derrota
+            "Você chegou longe, Felipe!\n"
+            + "Não desista agora. Tente novamente!",
+
+            // Chefe bloqueado
+            "Primeiro você precisa derrotar Tho+!"
+        );
+
+        chefes.add(oger);
+
+        System.out.println(
+            "Chefes da campanha configurados: "
+            + chefes.size()
+        );
     }
 
-    // RETORNAR TODOS OS CHEFES
+    // ========================================
+    // 4. RETORNAR TODOS OS CHEFES
+    // ========================================
 
     public List<Chefe> getChefes() {
 
         return List.copyOf(chefes);
     }
 
-    // BUSCAR CHEFE PELO NOME
+    // ========================================
+    // 5. BUSCAR CHEFE PELO NOME
+    // ========================================
 
     public Chefe buscarChefe(String nome) {
 
@@ -70,7 +253,9 @@ public class GerenciadorChefes {
         return null;
     }
 
-    // RETORNAR PRÓXIMO CHEFE
+    // ========================================
+    // 6. RETORNAR PRÓXIMO CHEFE
+    // ========================================
 
     public Chefe getProximoChefe() {
 
@@ -85,7 +270,9 @@ public class GerenciadorChefes {
         return null;
     }
 
-    // VERIFICAR SE PODE ENFRENTAR
+    // ========================================
+    // 7. VERIFICAR SE PODE ENFRENTAR
+    // ========================================
 
     public boolean podeEnfrentar(Chefe chefe) {
 
@@ -93,7 +280,9 @@ public class GerenciadorChefes {
                chefe == getProximoChefe();
     }
 
-    // REGISTRAR VITÓRIA
+    // ========================================
+    // 8. REGISTRAR VITÓRIA
+    // ========================================
 
     public void registrarVitoria(Chefe chefe) {
 
@@ -103,7 +292,9 @@ public class GerenciadorChefes {
         }
     }
 
-    // QUANTIDADE DE CHEFES DERROTADOS
+    // ========================================
+    // 9. QUANTIDADE DE CHEFES DERROTADOS
+    // ========================================
 
     public int getQuantidadeDerrotados() {
 
@@ -120,7 +311,9 @@ public class GerenciadorChefes {
         return quantidade;
     }
 
-    // VERIFICAR CAMPANHA CONCLUÍDA
+    // ========================================
+    // 10. VERIFICAR CAMPANHA CONCLUÍDA
+    // ========================================
 
     public boolean todosDerrotados() {
 

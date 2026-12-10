@@ -29,6 +29,9 @@ public class Batalha {
     public int experienciaRecebida = 0;
 
     private boolean recompensaEntregue = false;
+    
+ // Nível especial concedido pela vitória contra um chefe
+    private int nivelRecompensa = 0;
 
     // SISTEMA DE MENSAGENS
 
@@ -714,62 +717,108 @@ public class Batalha {
             aplicarSemente(adversario, jogador);
         }
     }
+ 
+       
 
-    // ========================================
-    // RECOMPENSAS DE BATALHA
-    // ========================================
+ // ========================================
+ // CONFIGURAR RECOMPENSA ESPECIAL
+ // ========================================
 
-    private void entregarRecompensa() {
+ public void definirNivelRecompensa(int nivel) {
 
-        if (!vitoria || recompensaEntregue) {
+     this.nivelRecompensa = Math.max(
+         0, Math.min(Pokemon.NIVEL_MAXIMO, nivel)
+     );
+ }
 
-            return;
-        }
+ // ========================================
+ // CALCULAR EXPERIÊNCIA DA RECOMPENSA
+ // ========================================
 
-        // IMPEDIR RECOMPENSA DUPLICADA
+ private int calcularExperienciaRecompensa() {
 
-        recompensaEntregue = true;
+     // Pokémon no nível máximo
+     if (jogador.nivel >= Pokemon.NIVEL_MAXIMO) {
 
-        // CALCULAR EXPERIÊNCIA
+         return 0;
+     }
 
-        experienciaRecebida = adversario.nivel * 20;
+     // Batalha comum ou treinamento
+     if (nivelRecompensa <= jogador.nivel) {
 
-        int nivelAnterior = jogador.nivel;
+         return adversario.nivel * 20;
+     }
 
-        // REGISTRAR EXPERIÊNCIA
+     int experienciaTotal = 0;
 
-        registrarMensagem(
-            jogador.nome + " recebeu "
-            + experienciaRecebida + " XP!"
-        );
+     // Calcula a experiência necessária
+     // para alcançar o nível da recompensa
+     for (int nivel = jogador.nivel;
+          nivel < nivelRecompensa;
+          nivel++) {
 
-        // DESATIVAR EVOLUÇÃO AUTOMÁTICA
+         experienciaTotal += nivel * 100;
+     }
 
-        jogador.evolucaoAutomatica = false;
+     // Desconta a experiência que o jogador já possui
+     experienciaTotal -= jogador.experiencia;
 
-        // ENTREGAR EXPERIÊNCIA
+     return Math.max(0, experienciaTotal);
+ }
+  
 
-        jogador.ganharExperiencia(experienciaRecebida);
+//========================================
+//RECOMPENSAS DE BATALHA
+//========================================
 
-        // VERIFICAR SUBIDA DE NÍVEL
+private void entregarRecompensa() {
 
-        if (jogador.nivel > nivelAnterior) {
+  if (!vitoria || recompensaEntregue) {
 
-            registrarMensagem(
-                jogador.nome + " subiu para o nível "
-                + jogador.nivel + "!"
-            );
-        }
+      return;
+  }
 
-        // VERIFICAR EVOLUÇÃO PENDENTE
+  // Impede recompensas duplicadas
+  recompensaEntregue = true;
 
-        if (jogador.evolucaoPendente) {
+  // Calcula a experiência normal ou especial
+  experienciaRecebida =
+      calcularExperienciaRecompensa();
 
-            registrarMensagem(
-                jogador.nome + " está pronto para evoluir!"
-            );
-        }
-    }
+  int nivelAnterior = jogador.nivel;
+
+  // Registra a experiência recebida
+  registrarMensagem(
+      jogador.nome + " recebeu "
+      + experienciaRecebida + " XP!"
+  );
+
+  // Impede evolução durante a batalha
+  jogador.evolucaoAutomatica = false;
+
+  // Entrega a experiência
+  jogador.ganharExperiencia(
+      experienciaRecebida
+  );
+
+  // Verifica subida de nível
+  if (jogador.nivel > nivelAnterior) {
+
+      registrarMensagem(
+          jogador.nome + " subiu para o nível "
+          + jogador.nivel + "!"
+      );
+  }
+
+  // Verifica evolução pendente
+  if (jogador.evolucaoPendente) {
+
+      registrarMensagem(
+          jogador.nome + " está pronto para evoluir!"
+      );
+  }
+}
+
 
     // ========================================
     // TESTE DE BATALHA

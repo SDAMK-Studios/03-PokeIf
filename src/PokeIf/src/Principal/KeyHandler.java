@@ -47,6 +47,39 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+        
+        
+     // ========================================
+     // CONTROLES DO GAME OVER
+     // ========================================
+
+     if (pj.telaGameOver.ativo) {
+
+         if (code == KeyEvent.VK_E) {
+
+             if (!eHeld) {
+
+                 eHeld = true;
+
+                 pj.telaGameOver.controlar(code);
+             }
+
+         } else if (code == KeyEvent.VK_ENTER) {
+
+             if (!enterHeld) {
+
+                 enterHeld = true;
+
+                 pj.telaGameOver.controlar(code);
+             }
+
+         } else {
+
+             pj.telaGameOver.controlar(code);
+         }
+
+         return;
+     }
 
         // SELEÇÃO DO POKÉMON INICIAL
 
@@ -246,6 +279,41 @@ public class KeyHandler implements KeyListener {
     public void keyReleased(KeyEvent e) {
 
         int code = e.getKeyCode();
+        
+        
+
+     // ========================================
+     // CONTROLES DA TELA DE GAME OVER
+     // ========================================
+
+     if (pj.telaGameOver.ativo) {
+
+         if (code == KeyEvent.VK_E) {
+
+             if (!eHeld) {
+
+                 eHeld = true;
+
+                 pj.telaGameOver.controlar(code);
+             }
+
+         } else if (code == KeyEvent.VK_ENTER) {
+
+             if (!enterHeld) {
+
+                 enterHeld = true;
+
+                 pj.telaGameOver.controlar(code);
+             }
+
+         } else {
+
+             pj.telaGameOver.controlar(code);
+         }
+
+         return;
+     }
+
 
         // MOVIMENTAÇÃO
 

@@ -264,6 +264,106 @@ public static void carregarGolpesIniciais(Pokemon pokemon)
 }
 
 
+//========================================
+//CARREGAR POKÉMON DO CHEFE
+//V7.4.0 - SISTEMA DE CAMPANHA
+//========================================
+
+public static Pokemon carregarPokemonChefe(
+     Chefe chefe) throws Exception {
+
+ if (chefe == null) {
+
+     throw new IllegalArgumentException(
+         "Chefe inválido!"
+     );
+ }
+
+ // Carrega o Pokémon pela PokéAPI
+ Pokemon pokemon = buscarPokemon(
+     chefe.pokemonAdversario
+ );
+
+ // Define o nível do adversário
+ pokemon.definirNivel(
+     chefe.nivelAdversario
+ );
+
+ // Impede evoluções automáticas do adversário
+ pokemon.evolucaoAutomatica = false;
+
+ // Carrega os golpes personalizados
+ for (String nomeGolpe :
+      chefe.golpesAdversario) {
+
+     Golpe golpe = buscarGolpe(nomeGolpe);
+
+     if (!pokemon.aprenderGolpe(golpe)) {
+
+         throw new Exception(
+             "Não foi possível carregar o golpe: "
+             + nomeGolpe
+         );
+     }
+ }
+
+ // Verifica se o Pokémon possui golpes
+ if (pokemon.getGolpes().isEmpty()) {
+
+     throw new Exception(
+         "O Pokémon do chefe está sem golpes!"
+     );
+ }
+
+ // Recupera HP e PP
+ pokemon.recuperarTudo();
+
+ // ====================================
+ // INFORMAÇÕES NO CONSOLE
+ // ====================================
+
+ System.out.println("====================");
+ System.out.println("POKEMON DO CHEFE");
+ System.out.println("====================");
+
+ System.out.println("Chefe: " + chefe.nome);
+
+ System.out.println("Pokemon: " + pokemon.nome);
+
+ System.out.println("Tipo: " + pokemon.tipo);
+
+ System.out.println("Nivel: " + pokemon.nivel);
+
+ System.out.println(
+     "HP: " + pokemon.hpAtual
+     + "/" + pokemon.hpMaximo
+ );
+
+ System.out.println("Ataque: " + pokemon.ataque);
+
+ System.out.println("Defesa: " + pokemon.defesa);
+
+ System.out.println(
+     "Velocidade: " + pokemon.velocidade
+ );
+
+ System.out.println("====================");
+ System.out.println("GOLPES");
+ System.out.println("====================");
+
+ for (Golpe golpe : pokemon.getGolpes()) {
+
+     System.out.println(
+         golpe.nome + " | PP: "
+         + golpe.ppAtual + "/" + golpe.ppMaximo
+     );
+ }
+
+ return pokemon;
+}
+
+
+
 //TESTAR POKÉMON COM GOLPES
 
 public static void main(String[] args) {

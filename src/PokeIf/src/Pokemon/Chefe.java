@@ -31,6 +31,10 @@ public class Chefe {
 
     // Nível do Pokémon adversário
     public int nivelAdversario;
+    
+	    
+	// Golpes do Pokémon adversário
+    public String[] golpesAdversario = new String[0];
 
     // ========================================
     // 4. SISTEMA DE DIÁLOGOS
@@ -93,6 +97,23 @@ public class Chefe {
         this.nivelAdversario =
             Math.max(1, Math.min(100, nivel));
     }
+    
+    
+	 // ========================================
+	 // CONFIGURAR GOLPES DO ADVERSÁRIO
+	 // ========================================
+	
+	 public void definirGolpes(String... golpes) {
+	
+	     if (golpes.length > 4) {
+	
+	         throw new IllegalArgumentException(
+	             "Um Pokémon pode possuir até quatro golpes!"
+	         );
+	     }
+	
+	     this.golpesAdversario = golpes.clone();
+	 }
 
     // ========================================
     // 7. CONFIGURAR DIÁLOGOS
