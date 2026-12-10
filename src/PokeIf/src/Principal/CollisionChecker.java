@@ -13,6 +13,10 @@ public class CollisionChecker {
     PainelDeJogo pj;
 
     public List<Rectangle> obstacles = new ArrayList<>();
+    
+ // Controle do aviso de bloqueio de Tho+
+    private boolean avisoThoExibido = false;
+    
 
     public CollisionChecker(PainelDeJogo pj) {
 
@@ -61,6 +65,97 @@ public class CollisionChecker {
             entity.collisionOn = true;
             return;
         }
+        
+        
+	
+	     // ========================================
+	     // BLOQUEIO DINÂMICO DO CORREDOR
+	     // V7.4.0 - THO+
+	     // ========================================
+	
+	     if (pj.mapaAtual == 3 && entity == pj.player) {
+	
+	         int escala = pj.tileM.mapScale;
+	
+	         // Barreira invisível no corredor
+	
+	         Rectangle barreiraTho = new Rectangle(
+	             240 * escala,
+	             48 * escala,
+	             8 * escala,
+	             288 * escala
+	         );
+	
+	         // Verifica se o corredor está liberado
+	
+	         if (!pj.campanha.isCorredorLiberado()) {
+	
+	             // Permite retornar para a recepção
+	
+	             if ("right".equals(entity.direction) &&
+	                 nextArea.intersects(barreiraTho)) {
+	
+	                 entity.collisionOn = true;
+	
+	                 // Exibe o aviso somente uma vez
+	
+	                 if (!avisoThoExibido) {
+	
+	                     avisoThoExibido = true;
+	
+	                     pj.dialogo.abrir(
+	                         "Corredor",
+	                         "Acesso bloqueado!\n"
+	                         + "Derrote Tho+ para continuar "
+	                         + "pelo corredor."
+	                     );
+	
+	                     // Limpa os comandos
+	
+	                     pj.KeyH.upPressed = false;
+	                     pj.KeyH.downPressed = false;
+	                     pj.KeyH.leftPressed = false;
+	                     pj.KeyH.rightPressed = false;
+	                     pj.KeyH.interactPressed = false;
+	
+	                     System.out.println(
+	                         "Avanco pelo corredor bloqueado!"
+	                     );
+	
+	                     System.out.println(
+	                         "Tho+ ainda nao foi derrotado!"
+	                     );
+	                 }
+	
+	                 return;
+	             }
+	
+	             // Permite exibir o aviso novamente
+	             // após Felipe se afastar
+	
+	             Rectangle areaAviso = new Rectangle(
+	                 barreiraTho
+	             );
+	
+	             areaAviso.grow(32, 0);
+	
+	             if (!entityArea.intersects(areaAviso)) {
+	
+	                 avisoThoExibido = false;
+	             }
+	
+	         } else {
+	
+	             // Tho+ derrotado: passagem liberada
+	
+	             avisoThoExibido = false;
+	         }
+	
+	     } else {
+	
+	         avisoThoExibido = false;
+	     }
+
 
         // VERIFICAR OBSTÁCULOS FIXOS
 

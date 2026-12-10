@@ -34,6 +34,8 @@ import Pokemon.MenuPokemon;
 import Pokemon.SelecaoPokemon;
 import Pokemon.TelaBatalha;
 import Pokemon.TelaEvolucao;
+import Pokemon.Golpe;
+
 
 // ============================================
 // IMPORTAÇÕES DO SISTEMA DE CAMPANHA
@@ -898,36 +900,76 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         limparComandos();
 
-        // ====================================
-        // 18.1 - CHEFE JÁ DERROTADO
-        // ====================================
 
-        if (chefe.foiDerrotado()) {
+     // ========================================
+     // 18.1 - CHEFE JÁ DERROTADO
+     // ========================================
 
-            // Igor Pain permite treinamentos
+     if (chefe.foiDerrotado()) {
 
-            if (chefe.ordem == 1) {
+         // ====================================
+         // IGOR PAIN - TREINAMENTO
+         // ====================================
 
-                chefePendente = chefe;
+         if (chefe.ordem == 1) {
 
-                dialogo.abrir(
-                    chefe.nome,
-                    "Voltou para treinar, Felipe?\n"
-                    + "Posso recuperar seu Pokémon "
-                    + "e ajudá-lo a ficar mais forte.\n"
-                    + "Pressione E para iniciar o treinamento!"
-                );
+             chefePendente = chefe;
 
-            } else {
+             dialogo.abrir(
+                 chefe.nome,
+                 "Voltou para treinar, Felipe?\n"
+                 + "Posso recuperar seu Pokemon "
+                 + "e ajuda-lo a ficar mais forte.\n"
+                 + "Pressione E para iniciar o treinamento!"
+             );
 
-                dialogo.abrir(
-                    chefe.nome,
-                    chefe.dialogoVitoria
-                );
-            }
+         // ====================================
+         // GODTHEUS - RECUPERAÇÃO
+         // ====================================
 
-            return;
-        }
+         } else if (chefe.ordem == 2 &&
+                    campanha.isRecuperacaoLiberada()) {
+
+             Pokemon jogador =
+                 equipePokemon.getPokemonPrincipal();
+
+             if (jogador != null) {
+
+                 // Recupera HP e PP
+                 jogador.recuperarTudo();
+
+                 // Restaura atributos da batalha
+                 jogador.resetarStatusBatalha();
+
+                 dialogo.abrir(
+                     chefe.nome,
+                     "Ola, Felipe!\n"
+                     + "Recuperei completamente seu Pokemon!\n"
+                     + "Sempre que precisar, volte aqui."
+                 );
+
+                 System.out.println("====================");
+                 System.out.println("RECUPERACAO COM GODTHEUS");
+                 System.out.println("HP: " + jogador.hpAtual
+                     + "/" + jogador.hpMaximo);
+                 System.out.println("PP completamente restaurados!");
+                 System.out.println("====================");
+             }
+
+         // ====================================
+         // DEMAIS CHEFES DERROTADOS
+         // ====================================
+
+         } else {
+
+             dialogo.abrir(
+                 chefe.nome,
+                 chefe.dialogoVitoria
+             );
+         }
+
+         return;
+     }
 
         // ====================================
         // 18.2 - CHEFE BLOQUEADO
@@ -1056,15 +1098,28 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
             chefeEmBatalha = chefe;
 
-            // Recompensa especial apenas
-            // na primeira vitória oficial
+	         // ========================================
+	         // 19.4 - CONFIGURAR RECOMPENSA DE XP
+	         // ========================================
+	
+	         if (treinamento) {
+	
+	             // Multiplicador especial de treinamento
+	             telaBatalha.batalha
+	                 .definirMultiplicadorExperiencia(50);
+	
+	             System.out.println(
+	                 "Bonus de XP de treinamento ativado!"
+	             );
+	
+	         } else {
+	
+	             // Recompensa especial dos chefes oficiais
+	             telaBatalha.batalha.definirNivelRecompensa(
+	                 chefe.nivelRecompensa
+	             );
+	         }
 
-            if (!treinamento) {
-
-                telaBatalha.batalha.definirNivelRecompensa(
-                    chefe.nivelRecompensa
-                );
-            }
 
             limparComandos();
 
@@ -1132,6 +1187,23 @@ public class PainelDeJogo extends JPanel implements Runnable {
         chefeEmBatalha = null;
 
         jogador.resetarStatusBatalha();
+        
+
+     // ========================================
+     // RECUPERAÇÃO APÓS TREINAMENTO
+     // ========================================
+
+     if (chefe.ordem == 1 && chefe.foiDerrotado()) {
+
+         jogador.recuperarTudo();
+
+         jogador.resetarStatusBatalha();
+
+         System.out.println(
+             "HP e PP recuperados apos treinamento!"
+         );
+     }
+
 
         // ====================================
         // 20.1 - VITÓRIA CONTRA O CHEFE
@@ -1166,23 +1238,40 @@ public class PainelDeJogo extends JPanel implements Runnable {
                     );
                 }
 
-                // Exibe o diálogo de vitória
 
-                dialogo.abrir(
-                    chefe.nome,
-                    chefe.dialogoVitoria
-                );
+             // ========================================
+             // RECOMPENSA ESPECIAL DE GODTHEUS
+             // ========================================
+
+             String mensagemVitoria = chefe.dialogoVitoria;
+
+             if (chefe.ordem == 2) {
+
+                 mensagemVitoria +=
+                     aprenderGolpeEspecial(jogador);
+             }
+
+             // Exibe o diálogo de vitória atualizado
+
+             dialogo.abrir(
+                 chefe.nome,
+                 mensagemVitoria
+             );
+
 
             } else {
 
                 // Vitória durante treinamento
                 // Recompensa normal de XP
 
-                dialogo.abrir(
-                    chefe.nome,
-                    "Excelente treinamento, Felipe!\n"
-                    + "Continue fortalecendo seu Pokémon!"
-                );
+
+			dialogo.abrir(
+			    chefe.nome,
+			    "Excelente treinamento, Felipe!\n"
+			    + "Recuperei completamente seu Pokemon!\n"
+			    + "Continue fortalecendo sua equipe!"
+			);
+
             }
 
             System.out.println(
@@ -1392,4 +1481,139 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         KeyH.mapToLoad = 0;
     }
+    
+
+ // ========================================
+ // 24. APRENDER GOLPE ESPECIAL
+ // V7.4.0 - RECOMPENSA DE GODTHEUS
+ // ========================================
+
+ private String aprenderGolpeEspecial(Pokemon jogador) {
+
+     if (jogador == null) {
+
+         return "";
+     }
+
+     String novoGolpe;
+
+     // ====================================
+     // 24.1 - IDENTIFICAR POKÉMON
+     // ====================================
+
+     switch (jogador.nome.toLowerCase()) {
+
+         case "bulbasaur":
+         case "ivysaur":
+         case "venusaur":
+
+             novoGolpe = "razor-leaf";
+
+             break;
+
+         case "charmander":
+         case "charmeleon":
+         case "charizard":
+
+             novoGolpe = "flamethrower";
+
+             break;
+
+         case "squirtle":
+         case "wartortle":
+         case "blastoise":
+
+             novoGolpe = "water-pulse";
+
+             break;
+
+         default:
+
+             return "";
+     }
+
+     // ====================================
+     // 24.2 - CARREGAR NOVO GOLPE
+     // ====================================
+
+     try {
+
+         // Verifica se existe o terceiro golpe
+
+         if (jogador.getGolpes().size() < 3) {
+
+             return "\nNão foi possível substituir o golpe.";
+         }
+
+         Golpe golpeAntigo =
+             jogador.getGolpes().get(2);
+
+         // Evita aprender novamente o mesmo golpe
+
+         if (golpeAntigo.nome.equalsIgnoreCase(novoGolpe)) {
+
+             return "";
+         }
+
+         // Busca o novo golpe pela PokéAPI
+
+         Golpe golpe =
+             PokemonAPI.buscarGolpe(novoGolpe);
+
+         if (golpe == null) {
+
+             return "\nNão foi possível carregar o novo golpe.";
+         }
+
+         // Substitui o terceiro golpe
+         // Índice 2, pois a lista começa em 0
+
+         jogador.substituirGolpe(2, golpe);
+
+         // Confirma se a substituição aconteceu
+
+         if (!jogador.getGolpes().get(2).nome
+                 .equalsIgnoreCase(novoGolpe)) {
+
+             return "\nNão foi possível aprender o novo golpe.";
+         }
+
+         // =================================
+         // 24.3 - REGISTRAR APRENDIZADO
+         // =================================
+
+         System.out.println("====================");
+         System.out.println("NOVO GOLPE APRENDIDO");
+         System.out.println("====================");
+
+         System.out.println(
+             "Pokemon: " + jogador.nome
+         );
+
+         System.out.println(
+             "Golpe antigo: " + golpeAntigo.nome
+         );
+
+         System.out.println(
+             "Novo golpe: " + golpe.nome
+         );
+
+         System.out.println("====================");
+
+         return "\n" + jogador.nome
+             + " esqueceu " + golpeAntigo.nome
+             + " e aprendeu " + golpe.nome + "!";
+
+     } catch (Exception e) {
+
+         System.err.println(
+             "Erro ao carregar novo golpe."
+         );
+
+         e.printStackTrace();
+
+         return "\nNão foi possível carregar o novo golpe.";
+     }
+ }
+
 }

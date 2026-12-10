@@ -8,33 +8,47 @@ public class KeyHandler implements KeyListener {
 
     PainelDeJogo pj;
 
+    // ========================================
+    // 1. CONSTRUTOR
+    // ========================================
+
     public KeyHandler(PainelDeJogo pj) {
 
         this.pj = pj;
     }
 
-    // MOVIMENTAÇÃO
+    // ========================================
+    // 2. MOVIMENTAÇÃO
+    // ========================================
 
     public boolean upPressed, downPressed,
                    leftPressed, rightPressed;
 
-    // INTERAÇÃO
+    // ========================================
+    // 3. INTERAÇÃO
+    // ========================================
 
     public boolean interactPressed = false;
 
     private boolean eHeld = false;
 
-    // MENU POKÉMON
+    // ========================================
+    // 4. MENU POKÉMON
+    // ========================================
 
     private boolean pHeld = false;
     private boolean gHeld = false;
 
-    // CONTROLES DE BATALHA
+    // ========================================
+    // 5. CONTROLES DE BATALHA
+    // ========================================
 
     private boolean bHeld = false;
     private boolean enterHeld = false;
 
-    // TROCA DE MAPAS
+    // ========================================
+    // 6. TROCA DE MAPAS
+    // ========================================
 
     public int mapToLoad = 0;
 
@@ -43,45 +57,50 @@ public class KeyHandler implements KeyListener {
 
     }
 
+    // ========================================
+    // 7. TECLA PRESSIONADA
+    // ========================================
+
     @Override
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
-        
-        
-     // ========================================
-     // CONTROLES DO GAME OVER
-     // ========================================
 
-     if (pj.telaGameOver.ativo) {
+        // ====================================
+        // 7.1 - CONTROLES DO GAME OVER
+        // ====================================
 
-         if (code == KeyEvent.VK_E) {
+        if (pj.telaGameOver.ativo) {
 
-             if (!eHeld) {
+            if (code == KeyEvent.VK_E) {
 
-                 eHeld = true;
+                if (!eHeld) {
 
-                 pj.telaGameOver.controlar(code);
-             }
+                    eHeld = true;
 
-         } else if (code == KeyEvent.VK_ENTER) {
+                    pj.telaGameOver.controlar(code);
+                }
 
-             if (!enterHeld) {
+            } else if (code == KeyEvent.VK_ENTER) {
 
-                 enterHeld = true;
+                if (!enterHeld) {
 
-                 pj.telaGameOver.controlar(code);
-             }
+                    enterHeld = true;
 
-         } else {
+                    pj.telaGameOver.controlar(code);
+                }
 
-             pj.telaGameOver.controlar(code);
-         }
+            } else {
 
-         return;
-     }
+                pj.telaGameOver.controlar(code);
+            }
 
-        // SELEÇÃO DO POKÉMON INICIAL
+            return;
+        }
+
+        // ====================================
+        // 7.2 - SELEÇÃO DO POKÉMON INICIAL
+        // ====================================
 
         if (pj.selecaoPokemon == null) {
 
@@ -94,30 +113,33 @@ public class KeyHandler implements KeyListener {
 
             return;
         }
-        
 
-     // CONTROLES DA TELA DE EVOLUÇÃO
+        // ====================================
+        // 7.3 - TELA DE EVOLUÇÃO
+        // ====================================
 
-     if (pj.telaEvolucao.ativo) {
+        if (pj.telaEvolucao.ativo) {
 
-         if (code == KeyEvent.VK_E && !eHeld) {
+            if (code == KeyEvent.VK_E && !eHeld) {
 
-             eHeld = true;
+                eHeld = true;
 
-             pj.telaEvolucao.controlar(code);
+                pj.telaEvolucao.controlar(code);
 
-         } else if (code == KeyEvent.VK_ENTER && !enterHeld) {
+            } else if (code == KeyEvent.VK_ENTER &&
+                       !enterHeld) {
 
-             enterHeld = true;
+                enterHeld = true;
 
-             pj.telaEvolucao.controlar(code);
-         }
+                pj.telaEvolucao.controlar(code);
+            }
 
-         return;
-     }
+            return;
+        }
 
-
-        // CONTROLES DURANTE A BATALHA
+        // ====================================
+        // 7.4 - CONTROLES DE BATALHA
+        // ====================================
 
         if (pj.telaBatalha.ativo) {
 
@@ -147,7 +169,9 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // INICIAR BATALHA DE TESTE
+        // ====================================
+        // 7.5 - BATALHA DE TESTE
+        // ====================================
 
         if (code == KeyEvent.VK_B) {
 
@@ -165,7 +189,9 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // MENU DA EQUIPE POKÉMON
+        // ====================================
+        // 7.6 - MENU DA EQUIPE POKÉMON
+        // ====================================
 
         if (code == KeyEvent.VK_P) {
 
@@ -177,7 +203,7 @@ public class KeyHandler implements KeyListener {
 
                     pj.menuPokemon.alternar();
 
-                    // LIMPAR COMANDOS ANTERIORES
+                    // Limpa comandos anteriores
 
                     upPressed = false;
                     downPressed = false;
@@ -193,7 +219,9 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // CONTROLES DO MENU POKÉMON
+        // ====================================
+        // 7.7 - CONTROLES DO MENU POKÉMON
+        // ====================================
 
         if (pj.menuPokemon.ativo) {
 
@@ -207,7 +235,9 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // CONTROLE DURANTE DIÁLOGOS
+        // ====================================
+        // 7.8 - CONTROLES DOS DIÁLOGOS
+        // ====================================
 
         if (pj.dialogo.ativo) {
 
@@ -221,7 +251,9 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // MOVIMENTAÇÃO
+        // ====================================
+        // 7.9 - MOVIMENTAÇÃO DO JOGADOR
+        // ====================================
 
         if (code == KeyEvent.VK_W) {
 
@@ -243,7 +275,9 @@ public class KeyHandler implements KeyListener {
             rightPressed = true;
         }
 
-        // INTERAÇÃO COM CATRACAS E NPCs
+        // ====================================
+        // 7.10 - INTERAÇÃO COM NPCs E CATRACAS
+        // ====================================
 
         if (code == KeyEvent.VK_E && !eHeld) {
 
@@ -252,7 +286,9 @@ public class KeyHandler implements KeyListener {
             eHeld = true;
         }
 
-        // TROCA DE MAPAS
+        // ====================================
+        // 7.11 - TROCA MANUAL DE MAPAS
+        // ====================================
 
         if (code == KeyEvent.VK_1) {
 
@@ -275,47 +311,22 @@ public class KeyHandler implements KeyListener {
         }
     }
 
+    // ========================================
+    // 8. TECLA LIBERADA
+    // ========================================
+
     @Override
     public void keyReleased(KeyEvent e) {
 
         int code = e.getKeyCode();
-        
-        
 
-     // ========================================
-     // CONTROLES DA TELA DE GAME OVER
-     // ========================================
+        // IMPORTANTE:
+        // As teclas devem ser liberadas em
+        // qualquer tela, inclusive no Game Over.
 
-     if (pj.telaGameOver.ativo) {
-
-         if (code == KeyEvent.VK_E) {
-
-             if (!eHeld) {
-
-                 eHeld = true;
-
-                 pj.telaGameOver.controlar(code);
-             }
-
-         } else if (code == KeyEvent.VK_ENTER) {
-
-             if (!enterHeld) {
-
-                 enterHeld = true;
-
-                 pj.telaGameOver.controlar(code);
-             }
-
-         } else {
-
-             pj.telaGameOver.controlar(code);
-         }
-
-         return;
-     }
-
-
-        // MOVIMENTAÇÃO
+        // ====================================
+        // 8.1 - MOVIMENTAÇÃO
+        // ====================================
 
         if (code == KeyEvent.VK_W) {
 
@@ -337,14 +348,18 @@ public class KeyHandler implements KeyListener {
             rightPressed = false;
         }
 
-        // INTERAÇÃO
+        // ====================================
+        // 8.2 - INTERAÇÃO
+        // ====================================
 
         if (code == KeyEvent.VK_E) {
 
             eHeld = false;
         }
 
-        // MENU POKÉMON
+        // ====================================
+        // 8.3 - MENU POKÉMON
+        // ====================================
 
         if (code == KeyEvent.VK_P) {
 
@@ -356,7 +371,9 @@ public class KeyHandler implements KeyListener {
             gHeld = false;
         }
 
-        // BATALHA
+        // ====================================
+        // 8.4 - CONTROLES DE BATALHA
+        // ====================================
 
         if (code == KeyEvent.VK_B) {
 

@@ -32,6 +32,9 @@ public class Batalha {
     
  // Nível especial concedido pela vitória contra um chefe
     private int nivelRecompensa = 0;
+    
+ // Multiplicador padrão de experiência
+    private int multiplicadorExperiencia = 20;
 
     // SISTEMA DE MENSAGENS
 
@@ -731,41 +734,48 @@ public class Batalha {
      );
  }
 
- // ========================================
- // CALCULAR EXPERIÊNCIA DA RECOMPENSA
- // ========================================
 
- private int calcularExperienciaRecompensa() {
+//========================================
+//CALCULAR EXPERIÊNCIA DA RECOMPENSA
+//========================================
 
-     // Pokémon no nível máximo
-     if (jogador.nivel >= Pokemon.NIVEL_MAXIMO) {
+private int calcularExperienciaRecompensa() {
 
-         return 0;
-     }
+  // Pokémon atingiu o nível máximo
+  if (jogador.nivel >= 100) {
 
-     // Batalha comum ou treinamento
-     if (nivelRecompensa <= jogador.nivel) {
+      return 0;
+  }
 
-         return adversario.nivel * 20;
-     }
+  // ====================================
+  // EXPERIÊNCIA NORMAL OU TREINAMENTO
+  // ====================================
 
-     int experienciaTotal = 0;
+  if (nivelRecompensa <= jogador.nivel) {
 
-     // Calcula a experiência necessária
-     // para alcançar o nível da recompensa
-     for (int nivel = jogador.nivel;
-          nivel < nivelRecompensa;
-          nivel++) {
+      return adversario.nivel
+          * multiplicadorExperiencia;
+  }
 
-         experienciaTotal += nivel * 100;
-     }
+  // ====================================
+  // RECOMPENSA ESPECIAL DOS CHEFES
+  // ====================================
 
-     // Desconta a experiência que o jogador já possui
-     experienciaTotal -= jogador.experiencia;
+  int experienciaTotal = 0;
 
-     return Math.max(0, experienciaTotal);
- }
-  
+  for (int nivel = jogador.nivel;
+       nivel < nivelRecompensa;
+       nivel++) {
+
+      experienciaTotal += nivel * 100;
+  }
+
+  // Desconta a experiência já acumulada
+  experienciaTotal -= jogador.experiencia;
+
+  return Math.max(0, experienciaTotal);
+}
+
 
 //========================================
 //RECOMPENSAS DE BATALHA
@@ -910,4 +920,16 @@ private void entregarRecompensa() {
             e.printStackTrace();
         }
     }
+    
+
+ // ========================================
+ // CONFIGURAR MULTIPLICADOR DE EXPERIÊNCIA
+ // ========================================
+
+ public void definirMultiplicadorExperiencia(int multiplicador) {
+
+     this.multiplicadorExperiencia =
+         Math.max(1, multiplicador);
+ }
+
 }
