@@ -127,40 +127,4 @@ public class CalculadoraCaptura {
     }
     
 
-public static void main(String[] args) {
-
-    // Criar Pokémon apenas para teste
-    // Sem precisar consultar a PokéAPI
-
-    Pokemon pokemon = new Pokemon(
-        19, "rattata", "normal",
-        30, 56, 35, 72
-    );
-
-    pokemon.hpMaximo = 20;
-
-    for (RaridadePokemon raridade :
-         RaridadePokemon.values()) {
-
-        pokemon.definirRaridade(raridade);
-
-        System.out.println("====================");
-        System.out.println("RARIDADE: " + raridade);
-        System.out.println("====================");
-
-        int[] valoresHP = {20, 10, 1, 0};
-
-        for (int hp : valoresHP) {
-
-            pokemon.hpAtual = hp;
-
-            System.out.printf(
-                "HP: %d/20 | Chance: %.2f%%%n",
-                hp,
-                calcularChance(pokemon) * 100
-            );
-        }
-    }
-}
-
 }

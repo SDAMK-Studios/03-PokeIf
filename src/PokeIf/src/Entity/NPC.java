@@ -134,79 +134,140 @@ public class NPC extends Entity {
         this.mensagem = mensagem;
     }
 
-    // ========================================
-    // 6. DIÁLOGOS DINÂMICOS DA CAMPANHA
-    // V7.4.0 - NOVO SISTEMA
-    // ========================================
 
-    public String getDialogo() {
+ // ========================================
+ // 6. DIÁLOGOS DINÂMICOS DA CAMPANHA
+ // V7.9.0 - MOCHILA E POKÉBOLAS
+ // ========================================
 
-        // NPCs comuns continuam utilizando
-        // suas mensagens personalizadas
+ public String getDialogo() {
 
-        if (!"Tio da recepção".equalsIgnoreCase(nome)) {
+     // Preservar diálogos dos NPCs comuns
 
-            return mensagem;
-        }
+     if (!"Tio da recepção".equalsIgnoreCase(nome)) {
 
-        // Obtém a quantidade de chefes derrotados
-        int derrotados = pj.campanha
-            .getGerenciadorChefes()
-            .getQuantidadeDerrotados();
+         return mensagem;
+     }
 
-        switch (derrotados) {
+     // Quantidade de chefes derrotados
 
-            // =================================
-            // 6.1 - INÍCIO DA CAMPANHA
-            // =================================
+     int derrotados = pj.campanha
+         .getGerenciadorChefes()
+         .getQuantidadeDerrotados();
 
-        case 0:
+     // Quantidade de Pokémon na equipe
 
-            return "Felipe! Você está atrasado!\n"
-                 + "Procure Igor Pain perto das plantas, na área externa.\n"
-                 + "Ele possui a senha da catraca.";
-            // =================================
-            // 6.2 - APÓS DERROTAR IGOR PAIN
-            // =================================
+     int quantidade =
+         pj.equipePokemon.getQuantidade();
 
-            case 1:
+     switch (derrotados) {
 
-                return "Muito bem, Felipe! "
-                     + "Agora procure Godtheus "
-                     + "depois das catracas.";
+         // =================================
+         // 6.1 - INÍCIO DA CAMPANHA
+         // =================================
 
-            // =================================
-            // 6.3 - APÓS DERROTAR GODTHEUS
-            // =================================
+         case 0:
 
-            case 2:
+             if (quantidade == 1) {
 
-                return "Godtheus pode recuperar seus "
-                     + "Pokémon gratuitamente. "
-                     + "Procure Tho+ na entrada "
-                     + "do corredor.";
+                 return "Felipe! Você está atrasado!\n"
+                      + "Antes de enfrentar Igor Pain, "
+                      + "forme sua equipe Pokémon.\n"
+                      + "Capture Pokémon nos arbustos "
+                      + "próximos a ele.\n"
+                      + "Igor possui a senha da catraca.";
+             }
 
-            // =================================
-            // 6.4 - APÓS DERROTAR THO+
-            // =================================
+             if (quantidade == 2) {
 
-            case 3:
+                 return "Muito bem, Felipe!\n"
+                      + "Você já possui dois Pokémon.\n"
+                      + "Capture mais um para completar "
+                      + "sua equipe antes de enfrentar Igor Pain.";
+             }
 
-                return "Falta pouco, Felipe! "
-                     + "Oger está na segunda porta "
-                     + "azul do corredor.";
+             return "Excelente, Felipe!\n"
+                  + "Sua equipe Pokémon está completa!\n"
+                  + "Agora procure Igor Pain "
+                  + "perto das plantas, na área externa.\n"
+                  + "Ele possui a senha da catraca.";
 
-            // =================================
-            // 6.5 - CAMPANHA CONCLUÍDA
-            // =================================
+         // =================================
+         // 6.2 - APÓS DERROTAR IGOR PAIN
+         // =================================
 
-            default:
+         case 1:
 
-                return "Parabéns, Felipe! "
-                     + "Agora você pode entrar na sala. "
-                     + "Boa aula!";
-        }
-    }
+             return "Parabéns por derrotar Igor Pain, Felipe!\n"
+                  + "Agora procure Godtheus "
+                  + "depois das catracas.";
+
+         // =================================
+         // 6.3 - APÓS DERROTAR GODTHEUS
+         // =================================
+
+         case 2:
+
+             return "Godtheus pode recuperar seus "
+                  + "Pokémon gratuitamente.\n"
+                  + "Procure Tho+ na entrada "
+                  + "do corredor.";
+
+         // =================================
+         // 6.4 - APÓS DERROTAR THO+
+         // =================================
+
+         case 3:
+
+             return "Falta pouco, Felipe!\n"
+                  + "Oger está na segunda porta "
+                  + "azul do corredor.";
+
+         // =================================
+         // 6.5 - CAMPANHA CONCLUÍDA
+         // =================================
+
+         default:
+
+             return "Parabéns, Felipe!\n"
+                  + "Agora você pode entrar na sala.\n"
+                  + "Boa aula!";
+     }
+ }
+ 
+ 
+
+//========================================
+//6.6 - DIÁLOGO DE REPOSIÇÃO
+//========================================
+
+public String getDialogoReposicao(int recebidas) {
+
+  // Somente o Tio da Recepção
+
+  if (!"Tio da recepção".equalsIgnoreCase(nome)) {
+
+      return "";
+  }
+
+  // Reposição bem-sucedida
+
+  if (recebidas > 0) {
+
+      return "\nEntreguei " + recebidas
+           + (recebidas == 1
+               ? " Pokébola para você!"
+               : " Pokébolas para você!")
+           + "\nSempre que precisar, volte aqui.";
+  }
+
+  // Estoque suficiente
+
+  return "\nVocê já possui Pokébolas suficientes!"
+       + "\nVolte quando precisar de mais.";
+}
+
+
 
     // ========================================
     // 7. RENDERIZAÇÃO DO NPC

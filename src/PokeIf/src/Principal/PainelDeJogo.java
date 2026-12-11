@@ -41,6 +41,7 @@ import Pokemon.TelaEvolucao;
 import Pokemon.Golpe;
 import Pokemon.GerenciadorEncontros;
 import Pokemon.Inventario;
+import Pokemon.MenuMochila;
 
 
 // ============================================
@@ -123,6 +124,15 @@ public class PainelDeJogo extends JPanel implements Runnable {
 	
 	 public final Inventario inventario =
 	     new Inventario();
+	 
+
+	// ========================================
+	// MENU DA MOCHILA
+	// ========================================
+
+	public final MenuMochila menuMochila =
+	    new MenuMochila(inventario);
+
 
     public TelaBatalha telaBatalha =
         new TelaBatalha();
@@ -487,6 +497,17 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
             return;
         }
+        
+
+	     // ====================================
+	     // 14.5.1 - MENU DA MOCHILA
+	     // ====================================
+	
+	     if (menuMochila.ativo) {
+	
+	         return;
+	     }
+
 
         // ====================================
         // 14.6 - SISTEMA DE DIÁLOGOS
@@ -656,24 +677,66 @@ public class PainelDeJogo extends JPanel implements Runnable {
                 return;
             }
 
-            // ================================
-            // INTERAÇÃO COM NPCs COMUNS
-            // ================================
 
-            NPC npc =
-                gerenciadorNPC.buscarNPCProximo();
+         // ================================
+         // INTERAÇÃO COM NPCs COMUNS
+         // V7.9.0 - REPOSIÇÃO DE POKÉBOLAS
+         // ================================
 
-            if (npc != null) {
+         NPC npc =
+             gerenciadorNPC.buscarNPCProximo();
 
-                dialogo.abrir(
-                    npc.nome,
-                    npc.getDialogo()
-                );
+         if (npc != null) {
 
-                limparComandos();
+             String mensagem = npc.getDialogo();
 
-                return;
-            }
+             // =================================
+             // TIO DA RECEPÇÃO
+             // =================================
+
+             if (npc == tioRecepcao) {
+
+                 // Repor estoque até cinco Pokébolas
+
+                 int recebidas =
+                     inventario.reporPokebolas();
+
+                 // Acrescentar diálogo de reposição
+
+                 mensagem +=
+                     npc.getDialogoReposicao(recebidas);
+
+                 System.out.println("====================");
+
+                 System.out.println(
+                     "INTERACAO COM TIO DA RECEPCAO"
+                 );
+
+                 System.out.println(
+                     "Pokebolas recebidas: "
+                     + recebidas
+                 );
+
+                 System.out.println(
+                     "Estoque atual: "
+                     + inventario.getPokebolas()
+                 );
+
+                 System.out.println("====================");
+             }
+
+             // Exibir diálogo do NPC
+
+             dialogo.abrir(
+                 npc.nome,
+                 mensagem
+             );
+
+             limparComandos();
+
+             return;
+         }
+         
         }
 
 
@@ -869,23 +932,37 @@ public class PainelDeJogo extends JPanel implements Runnable {
                 screenHeight
             );
 
-        // ====================================
-        // 15.5 - MENU DA EQUIPE
-        // ====================================
 
-        } else if (menuPokemon.ativo) {
+         // ========================================
+         // 15.5 - MENU DA EQUIPE
+         // ========================================
 
-            menuPokemon.draw(
-                g2,
-                screenWidth,
-                screenHeight
-            );
+         } else if (menuPokemon.ativo) {
 
-        // ====================================
-        // 15.6 - EXPLORAÇÃO NORMAL
-        // ====================================
+             menuPokemon.draw(
+                 g2,
+                 screenWidth,
+                 screenHeight
+             );
 
-        } else {
+         // ========================================
+         // 15.5.1 - MENU DA MOCHILA
+         // ========================================
+
+         } else if (menuMochila.ativo) {
+
+             menuMochila.draw(
+                 g2,
+                 screenWidth,
+                 screenHeight
+             );
+
+         // ========================================
+         // 15.6 - EXPLORAÇÃO NORMAL
+         // ========================================
+
+         } else {
+
 
             // Desenha o mapa
             tileM.draw(g2);
@@ -1561,6 +1638,10 @@ public class PainelDeJogo extends JPanel implements Runnable {
      // Restaurar as cinco Pokébolas iniciais
 
         inventario.reiniciar();
+        
+     // Fechar mochila da campanha anterior
+
+        menuMochila.fechar();
 
         chefePendente = null;
 
@@ -2230,6 +2311,74 @@ private void processarResultadoSelvagem(
          );
      }
  }
+
+ limparComandos();
+}
+
+
+//========================================
+//27. SISTEMA DE MOCHILA
+//V7.9.0
+//========================================
+
+//========================================
+//27.1 - VERIFICAR CARREGAMENTO SELVAGEM
+//========================================
+
+public boolean estaCarregandoSelvagem() {
+
+ return carregamentoSelvagem != null;
+}
+
+//========================================
+//27.2 - VERIFICAR SE PODE ABRIR MOCHILA
+//========================================
+
+public boolean podeAbrirMochila() {
+
+ return !telaGameOver.ativo
+     && !reiniciarSolicitado
+     && !telaBatalha.ativo
+     && telaBatalha.batalha == null
+     && !telaEvolucao.ativo
+     && filaEvolucoes.isEmpty()
+     && !dialogo.ativo
+     && !menuPokemon.ativo
+     && selecaoPokemon != null
+     && !selecaoPokemon.ativo
+     && !estaCarregandoSelvagem();
+}
+
+//========================================
+//27.3 - ABRIR OU FECHAR MOCHILA
+//========================================
+
+public void alternarMochila() {
+
+ if (menuMochila.ativo) {
+
+     fecharMochila();
+
+     return;
+ }
+
+ if (!podeAbrirMochila()) {
+
+     return;
+ }
+
+ limparComandos();
+
+ menuMochila.abrir();
+}
+
+//========================================
+//27.4 - FECHAR MOCHILA
+//========================================
+
+public void fecharMochila() {
+
+ menuMochila.fechar();
 
  limparComandos();
 }

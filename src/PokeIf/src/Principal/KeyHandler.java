@@ -32,12 +32,13 @@ public class KeyHandler implements KeyListener {
 
     private boolean eHeld = false;
 
-    // ========================================
-    // 4. MENU POKÉMON
-    // ========================================
-
-    private boolean pHeld = false;
-    private boolean gHeld = false;
+	 // ========================================
+	 // 4. MENU POKÉMON E MOCHILA
+	 // ========================================
+	
+	 private boolean pHeld = false;
+	 private boolean gHeld = false;
+	 private boolean mHeld = false;
 
     // ========================================
     // 5. CONTROLES DE BATALHA
@@ -64,6 +65,13 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+        
+     // Bloquear comandos durante carregamento selvagem
+
+        if (pj.estaCarregandoSelvagem()) {
+
+            return;
+        }
 
         // ====================================
         // 7.1 - CONTROLES DO GAME OVER
@@ -167,6 +175,43 @@ public class KeyHandler implements KeyListener {
 
             return;
         }
+        
+
+     // ====================================
+     // 7.5 - CONTROLES DA MOCHILA
+     // V7.9.0
+     // ====================================
+
+     // Abrir ou fechar utilizando M
+
+     if (code == KeyEvent.VK_M) {
+
+         if (!mHeld) {
+
+             mHeld = true;
+
+             pj.alternarMochila();
+         }
+
+         return;
+     }
+
+     // Controles enquanto a mochila estiver aberta
+
+     if (pj.menuMochila.ativo) {
+
+         // Fechar utilizando ESC
+
+         if (code == KeyEvent.VK_ESCAPE) {
+
+             pj.fecharMochila();
+         }
+
+         // Bloquear os demais comandos
+
+         return;
+     }
+
 
         
 
@@ -338,19 +383,26 @@ public class KeyHandler implements KeyListener {
             eHeld = false;
         }
 
-        // ====================================
-        // 8.3 - MENU POKÉMON
-        // ====================================
 
-        if (code == KeyEvent.VK_P) {
+     // ====================================
+     // 8.3 - MENU POKÉMON E MOCHILA
+     // ====================================
 
-            pHeld = false;
-        }
+     if (code == KeyEvent.VK_P) {
 
-        if (code == KeyEvent.VK_G) {
+         pHeld = false;
+     }
 
-            gHeld = false;
-        }
+     if (code == KeyEvent.VK_G) {
+
+         gHeld = false;
+     }
+
+     if (code == KeyEvent.VK_M) {
+
+         mHeld = false;
+     }
+
 
         // ====================================
         // 8.4 - CONTROLES DE BATALHA
