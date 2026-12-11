@@ -24,6 +24,19 @@ public class Dialogo {
 
     private String nome;
     private String mensagem;
+    
+ // ========================================
+ // SISTEMA DE ESCOLHAS - V7.10.0
+ // ========================================
+
+ private boolean modoEscolha = false;
+
+ private int opcaoSelecionada = 0;
+
+ private final String[] opcoes = {
+     "SIM - Aceitar desafio",
+     "NAO - Ir para a aula"
+ };
 
     // ========================================
     // 2. CONSTRUTOR
@@ -38,22 +51,88 @@ public class Dialogo {
     // 3. ABRIR DIÁLOGO
     // ========================================
 
-    public void abrir(String nome, String mensagem) {
 
-        this.nome = nome;
-        this.mensagem = mensagem;
+	public void abrir(String nome, String mensagem) {
+	
+	    this.nome = nome;
+	    this.mensagem = mensagem;
+	
+	    modoEscolha = false;
+	
+	    opcaoSelecionada = 0;
+	
+	    ativo = true;
+	}
+	
+	// ========================================
+	// 3.1 - ABRIR DIÁLOGO COM ESCOLHA
+	// V7.10.0
+	// ========================================
 
-        ativo = true;
-    }
+	public void abrirEscolha(
+	        String nome, String mensagem) {
+
+	    abrir(nome, mensagem);
+
+	    modoEscolha = true;
+
+	    opcaoSelecionada = 0;
+	}
+	
+
 
     // ========================================
     // 4. FECHAR DIÁLOGO
     // ========================================
 
-    public void fechar() {
+	public void fechar() {
 
-        ativo = false;
-    }
+	    ativo = false;
+
+	    modoEscolha = false;
+
+	    opcaoSelecionada = 0;
+	}
+	
+
+	// ========================================
+	// 4.1 - VERIFICAR MODO DE ESCOLHA
+	// ========================================
+
+	public boolean isModoEscolha() {
+
+	    return ativo && modoEscolha;
+	}
+
+	// ========================================
+	// 4.2 - ALTERAR OPÇÃO
+	// ========================================
+
+	public void alterarOpcao(int direcao) {
+
+	    if (!isModoEscolha()) {
+
+	        return;
+	    }
+
+	    opcaoSelecionada = Math.max(
+	        0,
+	        Math.min(
+	            opcoes.length - 1,
+	            opcaoSelecionada + direcao
+	        )
+	    );
+	}
+
+	// ========================================
+	// 4.3 - RETORNAR OPÇÃO SELECIONADA
+	// ========================================
+
+	public int getOpcaoSelecionada() {
+
+	    return opcaoSelecionada;
+	}
+
 
     // ========================================
     // 5. QUEBRA AUTOMÁTICA DE LINHAS
@@ -146,6 +225,13 @@ public class Dialogo {
             156,
             90 + linhas.size() * espacamento
         );
+        
+     // Reservar espaço para as opções
+
+        if (modoEscolha) {
+
+            altura += 112;
+        }
 
         int y = pj.screenHeight - altura - 24;
 
@@ -214,6 +300,85 @@ public class Dialogo {
 
             textoY += espacamento;
         }
+        
+
+     // ====================================
+     // 6.5.1 - MENU DE ESCOLHAS
+     // ====================================
+
+     if (modoEscolha) {
+
+         int opcaoY = textoY + 8;
+
+         g2.setFont(
+             new Font("Arial", Font.BOLD, 17)
+         );
+
+         for (int i = 0; i < opcoes.length; i++) {
+
+             boolean selecionada =
+                 i == opcaoSelecionada;
+
+             int posY = opcaoY + i * 44;
+
+             // Fundo da opção
+
+             if (selecionada) {
+
+                 g2.setColor(
+                     new Color(100, 65, 155)
+                 );
+
+             } else {
+
+                 g2.setColor(
+                     new Color(45, 32, 65)
+                 );
+             }
+
+             g2.fillRoundRect(
+                 x + 20,
+                 posY,
+                 largura - 40,
+                 36,
+                 10,
+                 10
+             );
+
+             // Borda da opção selecionada
+
+             if (selecionada) {
+
+                 g2.setColor(
+                     new Color(196, 160, 255)
+                 );
+
+                 g2.drawRoundRect(
+                     x + 20,
+                     posY,
+                     largura - 40,
+                     36,
+                     10,
+                     10
+                 );
+             }
+
+             // Texto da opção
+
+             g2.setColor(Color.WHITE);
+
+             String texto = selecionada
+                 ? "> " + opcoes[i]
+                 : "   " + opcoes[i];
+
+             g2.drawString(
+                 texto,
+                 x + 35,
+                 posY + 24
+             );
+         }
+     }
+
 
         // ====================================
         // 6.6 - INSTRUÇÃO PARA CONTINUAR
@@ -225,9 +390,9 @@ public class Dialogo {
 
         g2.setColor(new Color(196, 160, 255));
 
-        String instrucao =
-            "Pressione E para continuar";
-
+        String instrucao = modoEscolha
+        	    ? "W / S - Selecionar | E - Confirmar"
+        	    : "Pressione E para continuar";
         // Alinha a instrução à direita
         int larguraInstrucao = g2
             .getFontMetrics()

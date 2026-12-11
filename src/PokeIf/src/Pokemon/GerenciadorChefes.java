@@ -12,6 +12,11 @@ public class GerenciadorChefes {
 
     private final List<Chefe> chefes =
         new ArrayList<>();
+    
+    // Chefe secreto da campanha
+
+    private Chefe wilson;
+    
 
     // ========================================
     // 2. CONSTRUTOR
@@ -20,6 +25,8 @@ public class GerenciadorChefes {
     public GerenciadorChefes() {
 
         cadastrarChefes();
+
+        cadastrarWilson();
     }
 
     // ========================================
@@ -266,10 +273,11 @@ public class GerenciadorChefes {
             + "Você enfrentou todos os outros professores.\n"
             + "Mas ainda falta superar o último desafio!",
 
-            // Após a vitória
+         // Após a vitória
+
             "Parabéns, Felipe! Você conseguiu!\n"
-            + "Todos os desafios foram concluídos.\n"
-            + "Agora pode entrar no laboratório. Boa aula!",
+            + "Chegou a hora da aula!\n"
+            + "Entre na sala e vá se sentar!",
 
             // Após a derrota
             "Você chegou longe, Felipe!\n"
@@ -518,5 +526,89 @@ public class GerenciadorChefes {
      System.out.println("====================");
  }
 
-    
+
+//========================================
+//12. CADASTRAR WILSON
+//V7.10.0 - CHEFE SECRETO
+//========================================
+
+private void cadastrarWilson() {
+
+  wilson = new Chefe(
+      "Wilson",
+      5,
+      0,
+      "/bosses/wilson/"
+  );
+
+  // Pokemon lendario
+
+  wilson.definirPokemon(
+      "mewtwo",
+      70
+  );
+
+  // Golpes de Mewtwo
+
+  wilson.definirGolpes(
+      "psychic",
+      "aura-sphere",
+      "shadow-ball",
+      "swift"
+  );
+
+  // Dialogos exclusivos
+
+  wilson.definirDialogos(
+
+      // Antes da batalha
+
+      "Ola, Felipe! Finalmente chegou!\n"
+      + "Que tal uma ultima batalha Pokemon?",
+
+      // Felipe venceu
+
+      "Impressionante, Felipe!\n"
+      + "Voce conseguiu me derrotar!\n"
+      + "Meu Mewtwo agora pertence a voce!",
+
+      // Felipe perdeu
+
+      "Nao foi dessa vez, Felipe!\n"
+      + "Agora va se sentar. Boa aula!",
+
+      // Wilson bloqueado
+
+      "Voce precisa concluir os desafios "
+      + "dos professores primeiro!"
+  );
+
+  System.out.println("====================");
+  System.out.println("CHEFE SECRETO CONFIGURADO");
+  System.out.println("====================");
+
+  System.out.println("Nome: " + wilson.nome);
+
+  System.out.println(
+      "Pokemon: " + wilson.pokemonAdversario
+  );
+
+  System.out.println(
+      "Nivel: " + wilson.nivelAdversario
+  );
+
+  System.out.println("Batalha opcional: SIM");
+
+  System.out.println("====================");
+}
+
+//========================================
+//13. RETORNAR WILSON
+//========================================
+
+public Chefe getWilson() {
+
+  return wilson;
+}
+
 }

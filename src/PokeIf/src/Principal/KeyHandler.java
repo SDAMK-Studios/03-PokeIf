@@ -45,6 +45,10 @@ public class KeyHandler implements KeyListener {
     // ========================================
 
     private boolean enterHeld = false;
+    
+ // Modo desenvolvedor temporario
+
+    private boolean f8Held = false;
 
     // ========================================
     // 6. TROCA DE MAPAS
@@ -65,6 +69,24 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+        
+
+     // ====================================
+     // MODO DESENVOLVEDOR - V7.10.0
+     // ====================================
+
+     if (code == KeyEvent.VK_F8) {
+
+         if (!f8Held) {
+
+             f8Held = true;
+
+             pj.testarWilson();
+         }
+
+         return;
+     }
+
         
      // Bloquear comandos durante carregamento selvagem
 
@@ -176,6 +198,54 @@ public class KeyHandler implements KeyListener {
             return;
         }
         
+        
+
+     // ====================================
+     // 7.4.1 - CONTROLES DE ESCOLHAS
+     // V7.10.0 - WILSON
+     // ====================================
+
+     if (pj.dialogo.isModoEscolha()) {
+
+         // Bloquear movimentação de Felipe
+
+         upPressed = false;
+         downPressed = false;
+         leftPressed = false;
+         rightPressed = false;
+
+         mapToLoad = 0;
+
+         // Selecionar opção superior
+
+         if (code == KeyEvent.VK_W ||
+             code == KeyEvent.VK_UP) {
+
+             pj.dialogo.alterarOpcao(-1);
+         }
+
+         // Selecionar opção inferior
+
+         else if (code == KeyEvent.VK_S ||
+                  code == KeyEvent.VK_DOWN) {
+
+             pj.dialogo.alterarOpcao(1);
+         }
+
+         // Confirmar escolha
+
+         else if (code == KeyEvent.VK_E && !eHeld) {
+
+             eHeld = true;
+
+             interactPressed = true;
+         }
+
+         // Bloquear os demais comandos
+
+         return;
+     }
+
 
      // ====================================
      // 7.5 - CONTROLES DA MOCHILA
@@ -411,6 +481,13 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_ENTER) {
 
             enterHeld = false;
+        }
+        
+     // Liberar tecla do modo desenvolvedor
+
+        if (code == KeyEvent.VK_F8) {
+
+            f8Held = false;
         }
     }
 }

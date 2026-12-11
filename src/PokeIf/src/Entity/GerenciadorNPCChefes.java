@@ -30,42 +30,62 @@ public class GerenciadorNPCChefes {
     // 2. ADICIONAR CHEFE AO MAPA
     // ========================================
 
-    public void adicionarChefe(
-            String nome, int mapa, int x, int y) {
 
-        // Busca o chefe cadastrado na campanha
-        Chefe chefe = pj.campanha
-            .getGerenciadorChefes()
-            .buscarChefe(nome);
+ // ========================================
+ // 2. ADICIONAR CHEFE AO MAPA
+ // ========================================
 
-        // Verifica se o chefe existe
-        if (chefe == null) {
+ public void adicionarChefe(
+         String nome, int mapa, int x, int y) {
 
-            System.out.println(
-                "Chefe não encontrado: " + nome
-            );
+     Chefe chefe = pj.campanha
+         .getGerenciadorChefes()
+         .buscarChefe(nome);
 
-            return;
-        }
+     if (chefe == null) {
 
-        // Evita cadastrar o mesmo chefe duas vezes
-        if (buscarChefe(nome) != null) {
+         System.out.println(
+             "Chefe nao encontrado: " + nome
+         );
 
-            return;
-        }
+         return;
+     }
 
-        // Cria a representação física do chefe
-        NPCChefe npc = new NPCChefe(
-            pj, chefe, mapa, x, y
-        );
+     adicionarChefe(chefe, mapa, x, y);
+ }
 
-        // Adiciona o chefe à lista
-        npcsChefes.add(npc);
+ // ========================================
+ // 2.1 - ADICIONAR CHEFE ESPECIAL
+ // V7.10.0
+ // ========================================
 
-        System.out.println(
-            nome + " adicionado ao mapa " + mapa
-        );
-    }
+ public void adicionarChefe(
+         Chefe chefe, int mapa, int x, int y) {
+
+     if (chefe == null) {
+
+         return;
+     }
+
+     // Evitar cadastro duplicado
+
+     if (buscarChefe(chefe.nome) != null) {
+
+         return;
+     }
+
+     // Criar representação física
+
+     NPCChefe npc = new NPCChefe(
+         pj, chefe, mapa, x, y
+     );
+
+     npcsChefes.add(npc);
+
+     System.out.println(
+         chefe.nome + " adicionado ao mapa " + mapa
+     );
+ }
 
     // ========================================
     // 3. BUSCAR CHEFE PELO NOME

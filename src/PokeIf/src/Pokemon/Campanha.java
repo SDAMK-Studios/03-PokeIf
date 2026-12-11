@@ -12,6 +12,19 @@ public class Campanha {
     private boolean corredorLiberado = false;
 
     private boolean laboratorioLiberado = false;
+    
+
+ // ========================================
+ // SISTEMA DE ENCERRAMENTO
+ // V7.10.0
+ // ========================================
+
+ private FinalJogo finalJogo = FinalJogo.NENHUM;
+
+ private boolean wilsonDerrotado = false;
+
+ private Pokemon recompensaFinal = null;
+
 
     // CONSTRUTOR
 
@@ -70,19 +83,25 @@ public class Campanha {
 
                 break;
 
-            case 4:
 
-                laboratorioLiberado = true;
+			case 4:
+			
+			    laboratorioLiberado = true;
+			
+			    System.out.println(
+			        "Acesso ao laboratorio desbloqueado!"
+			    );
+			
+			    System.out.println(
+			        "Todos os chefes principais foram derrotados!"
+			    );
+			
+			    System.out.println(
+			        "Objetivo final: encontre Wilson na sala!"
+			    );
+			
+			    break;
 
-                System.out.println(
-                    "Acesso ao laboratório desbloqueado!"
-                );
-
-                System.out.println(
-                    "Campanha do PokéIF concluída!"
-                );
-
-                break;
         }
     }
 
@@ -123,16 +142,166 @@ public class Campanha {
 
     // RETORNAR OBJETIVO ATUAL
 
-    public String getObjetivoAtual() {
 
-        Chefe chefe =
-            gerenciadorChefes.getProximoChefe();
+	public String getObjetivoAtual() {
+	
+	    if (jogoEncerrado()) {
+	
+	        if (wilsonDerrotado) {
+	
+	            return "CONGRATULATIONS!";
+	        }
+	
+	        return "Jogo terminado!";
+	    }
+	
+	    Chefe chefe =
+	        gerenciadorChefes.getProximoChefe();
+	
+	    if (chefe == null) {
+	
+	        return "Encontre Wilson no laboratorio!";
+	    }
+	
+	    return "Encontre e derrote "
+	         + chefe.nome + "!";
+	}
 
-        if (chefe == null) {
+    
 
-            return "Compareça à aula no laboratório!";
-        }
+ // ========================================
+ // DESBLOQUEAR WILSON
+ // ========================================
 
-        return "Encontre e derrote " + chefe.nome + "!";
-    }
+ public boolean isWilsonLiberado() {
+
+     return campanhaConcluida()
+         && laboratorioLiberado
+         && !jogoEncerrado();
+ }
+
+ // ========================================
+ // VERIFICAR ENCERRAMENTO
+ // ========================================
+
+ public boolean jogoEncerrado() {
+
+     return finalJogo != FinalJogo.NENHUM;
+ }
+
+ // ========================================
+ // CONSULTAR FINAL
+ // ========================================
+
+ public FinalJogo getFinalJogo() {
+
+     return finalJogo;
+ }
+
+ // ========================================
+ // VERIFICAR VITÓRIA CONTRA WILSON
+ // ========================================
+
+ public boolean isWilsonDerrotado() {
+
+     return wilsonDerrotado;
+ }
+
+ // ========================================
+ // CONSULTAR RECOMPENSA FINAL
+ // ========================================
+
+ public Pokemon getRecompensaFinal() {
+
+     return recompensaFinal;
+ }
+
+ // ========================================
+ // FINAL 1 - RECUSAR DESAFIO
+ // ========================================
+
+ public void recusarDesafioWilson() {
+
+     if (!isWilsonLiberado()) {
+
+         return;
+     }
+
+     finalJogo = FinalJogo.DESAFIO_RECUSADO;
+
+     System.out.println(
+         "Felipe recusou o desafio de Wilson."
+     );
+
+     System.out.println("JOGO TERMINADO!");
+ }
+
+ // ========================================
+ // FINAL 2 - DERROTA CONTRA WILSON
+ // ========================================
+
+ public void registrarDerrotaWilson() {
+
+     if (!isWilsonLiberado()) {
+
+         return;
+     }
+
+     finalJogo = FinalJogo.DERROTA_WILSON;
+
+     System.out.println(
+         "Nao foi dessa vez, Felipe!"
+     );
+
+     System.out.println("JOGO TERMINADO!");
+ }
+
+ // ========================================
+ // FINAL 3 - VITÓRIA CONTRA WILSON
+ // ========================================
+
+ public void registrarVitoriaWilson(
+         Pokemon mewtwo) {
+
+     if (!isWilsonLiberado()
+         || mewtwo == null
+         || !"mewtwo".equalsIgnoreCase(mewtwo.nome)) {
+
+         return;
+     }
+
+     wilsonDerrotado = true;
+
+     // Preparar Pokémon da recompensa
+
+     mewtwo.recuperarVida();
+     mewtwo.recuperarGolpes();
+     mewtwo.resetarStatusBatalha();
+
+     mewtwo.definirRaridade(
+         RaridadePokemon.LENDARIO
+     );
+
+     mewtwo.evolucaoAutomatica = true;
+
+     recompensaFinal = mewtwo;
+
+     finalJogo = FinalJogo.VITORIA_WILSON;
+
+     System.out.println("====================");
+     System.out.println("CONGRATULATIONS!");
+     System.out.println("====================");
+
+     System.out.println(
+         "Wilson foi derrotado!"
+     );
+
+     System.out.println(
+         "Recompensa: Mewtwo Nv. "
+         + mewtwo.nivel
+     );
+
+     System.out.println("====================");
+ }
+
 }
