@@ -1067,8 +1067,6 @@ if (mochilaAberta) {
 
   if (tecla == KeyEvent.VK_T) {
 
-      System.out.println("TECLA T PRESSIONADA");
-
       if (batalha.podeTrocarPokemon()) {
 
           selecionandoPokemon = true;

@@ -182,27 +182,7 @@ public class GerenciadorEncontros {
      return 3 + random.nextInt(3);
  }
 
-public Pokemon gerarPokemonSelvagem()
-     throws Exception {
-
- RaridadePokemon raridade =
-     sortearRaridade();
-
- int nivel = sortearNivel();
-
- System.out.println(
-     "Raridade sorteada: " + raridade
- );
-
- System.out.println(
-     "Nivel sorteado: " + nivel
- );
-
- return PokemonAPI.carregarPokemonSelvagem(
-     raridade,
-     nivel
- );
-}
-
-
+    public Pokemon gerarPokemonSelvagem() throws Exception {
+        return PokemonAPI.carregarPokemonSelvagem(sortearRaridade(), sortearNivel());
+    }
 }

@@ -213,6 +213,9 @@ public class KeyHandler implements KeyListener {
      // V7.10.0 - WILSON
      // ====================================
 
+     // O resultado da batalha ainda precisa ser processado pelo painel.
+     if (pj.telaBatalha.batalha != null) return;
+
      if (pj.dialogo.isModoEscolha()) {
 
          // Bloquear movimentação de Felipe
