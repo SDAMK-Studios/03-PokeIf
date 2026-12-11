@@ -38,6 +38,16 @@ public class Batalha {
 
     public boolean ativa = true;
     public boolean vitoria = false;
+    
+ // ========================================
+ // SISTEMA DE FUGA
+ // ========================================
+
+ private boolean selvagem = false;
+
+ public boolean fugiu = false;
+
+ private int tentativasFuga = 0;
 
     public int turno = 1;
 
@@ -979,93 +989,105 @@ private void entregarRecompensa() {
     // TESTE DE BATALHA
     // ========================================
 
-    public static void main(String[] args) {
 
-        try {
+public static void main(String[] args) {
 
-            Pokemon jogador =
-                PokemonAPI.buscarPokemon("bulbasaur");
+    try {
 
-            Pokemon adversario =
-                PokemonAPI.buscarPokemon("charmander");
+        Pokemon jogador =
+            PokemonAPI.buscarPokemon("charmander");
 
-            PokemonAPI.carregarGolpesIniciais(jogador);
+        Pokemon adversario =
+            PokemonAPI.buscarPokemon("rattata");
 
-            PokemonAPI.carregarGolpesIniciais(adversario);
+        jogador.definirNivel(5);
 
-            Batalha batalha = new Batalha(
-                jogador, adversario
-            );
+        adversario.definirNivel(3);
 
-            Golpe tackle =
-                jogador.getGolpes().get(0);
+        PokemonAPI.carregarGolpesIniciais(
+            jogador
+        );
 
-            // EXECUTAR TURNOS GRADUALMENTE
+        PokemonAPI.carregarGolpesSelvagens(
+            adversario
+        );
 
-            for (int i = 0;
-                 i < 3 && batalha.ativa;
-                 i++) {
+        Batalha batalha =
+            new Batalha(jogador, adversario);
 
-                batalha.executarTurno(tackle);
+        // TESTAR BLOQUEIO DE FUGA
 
-                while (batalha.turnoEmAndamento ||
-                       batalha.possuiMensagens()) {
+        System.out.println(
+            "Fuga em batalha comum: "
+            + batalha.podeFugir()
+        );
 
-                    if (batalha.possuiMensagens()) {
+        // HABILITAR BATALHA SELVAGEM
 
-                        batalha.avancarMensagem();
+        batalha.definirSelvagem(true);
 
-                    } else {
+        System.out.println(
+            "Fuga em batalha selvagem: "
+            + batalha.podeFugir()
+        );
 
-                        batalha.executarProximaAcao();
-                    }
+        // REALIZAR TENTATIVAS
+
+        for (int i = 0;
+             i < 6 && batalha.ativa;
+             i++) {
+
+            batalha.tentarFugir();
+
+            while (batalha.possuiMensagens() ||
+                   batalha.turnoEmAndamento) {
+
+                if (batalha.possuiMensagens()) {
+
+                    batalha.avancarMensagem();
+
+                } else {
+
+                    batalha.executarProximaAcao();
                 }
             }
-
-            // RESULTADO FINAL
-
-            System.out.println("====================");
-            System.out.println("RESULTADO FINAL");
-            System.out.println("====================");
-
-            System.out.println(
-                jogador.nome + " HP: "
-                + jogador.hpAtual + "/" + jogador.hpMaximo
-            );
-
-            System.out.println(
-                adversario.nome + " HP: "
-                + adversario.hpAtual + "/" + adversario.hpMaximo
-            );
-
-            System.out.println(
-                "Batalha ativa: " + batalha.ativa
-            );
-
-            System.out.println(
-                "Vitória do jogador: " + batalha.vitoria
-            );
-
-            System.out.println(
-                "Experiência recebida: "
-                + batalha.experienciaRecebida
-            );
-
-            System.out.println(
-                "Nível atual: " + jogador.nivel
-            );
-
-            System.out.println(
-                "Evolução pendente: "
-                + jogador.evolucaoPendente
-            );
-
-        } catch (Exception e) {
-
-            e.printStackTrace();
         }
+
+        // RESULTADO FINAL
+
+        System.out.println("====================");
+        System.out.println("RESULTADO FINAL");
+        System.out.println("====================");
+
+        System.out.println(
+            "Fugiu: " + batalha.fugiu
+        );
+
+        System.out.println(
+            "Vitoria: " + batalha.vitoria
+        );
+
+        System.out.println(
+            "Batalha ativa: " + batalha.ativa
+        );
+
+        System.out.println(
+            "XP recebido: "
+            + batalha.experienciaRecebida
+        );
+
+        System.out.println(
+            "HP restante: "
+            + jogador.hpAtual
+            + "/" + jogador.hpMaximo
+        );
+
+    } catch (Exception e) {
+
+        e.printStackTrace();
     }
-    
+}
+
 
  // ========================================
  // CONFIGURAR MULTIPLICADOR DE EXPERIÊNCIA
@@ -1249,6 +1271,176 @@ public boolean enviarProximoAdversario() {
  return true;
 }
 
+
+//========================================
+//SISTEMA DE FUGA - BATALHAS SELVAGENS
+//========================================
+
+public void definirSelvagem(boolean selvagem) {
+
+ this.selvagem = selvagem;
+}
+
+public boolean isSelvagem() {
+
+ return selvagem;
+}
+
+public boolean podeFugir() {
+
+ return ativa
+     && selvagem
+     && !turnoEmAndamento
+     && !trocaObrigatoria
+     && !trocaAdversarioPendente
+     && !possuiMensagens()
+     && !jogador.estaDerrotado()
+     && !adversario.estaDerrotado();
+}
+
+
+
+//========================================
+//CALCULAR CHANCE DE FUGA
+//BALANCEAMENTO SELVAGEM
+//========================================
+
+public double calcularChanceFuga() {
+
+ double velocidadeJogador =
+     Math.max(1, jogador.velocidade);
+
+ double velocidadeAdversario =
+     Math.max(1, adversario.velocidade);
+
+ // Chance base reduzida para 25%
+
+ double chance =
+     0.25 * (velocidadeJogador
+     / velocidadeAdversario);
+
+ // Bonus de 5% por tentativa anterior
+
+ chance += tentativasFuga * 0.05;
+
+ // Chance minima de 10%
+ // Chance maxima de 70%
+
+ return Math.max(
+     0.10,
+     Math.min(0.70, chance)
+ );
+}
+
+
+//========================================
+//TENTAR FUGIR DA BATALHA
+//========================================
+
+public boolean tentarFugir() {
+
+ if (!podeFugir()) {
+
+     return false;
+ }
+
+ double chance = calcularChanceFuga();
+
+ tentativasFuga++;
+
+ System.out.println("====================");
+ System.out.println("TENTATIVA DE FUGA");
+ System.out.println("====================");
+
+ System.out.println(
+     "Tentativa: " + tentativasFuga
+ );
+
+ System.out.printf(
+     "Chance de fuga: %.2f%%%n",
+     chance * 100
+ );
+
+ // ====================================
+ // FUGA BEM-SUCEDIDA
+ // ====================================
+
+ if (Math.random() < chance) {
+
+     fugiu = true;
+
+     ativa = false;
+
+     vitoria = false;
+
+     experienciaRecebida = 0;
+
+     turnoEmAndamento = false;
+
+     filaAcoes.clear();
+
+     registrarMensagem(
+         "Voce conseguiu fugir!"
+     );
+
+     System.out.println(
+         "FUGA BEM-SUCEDIDA!"
+     );
+
+     return true;
+ }
+
+ // ====================================
+ // FUGA MALSUCECIDA
+ // ====================================
+
+ registrarMensagem(
+     "Nao foi possivel fugir!"
+ );
+
+ System.out.println("FUGA FALHOU!");
+
+ // Escolher golpe do adversário
+
+ Golpe golpeAdversario =
+     InteligenciaArtificial.escolherGolpe(
+         adversario, jogador
+     );
+
+ // Utilizar Struggle se estiver sem PP
+
+ if (golpeAdversario == null) {
+
+     golpeAdversario =
+         adversario.criarStruggle();
+ }
+
+ final Golpe golpeFinal = golpeAdversario;
+
+ turnoEmAndamento = true;
+
+ filaAcoes.clear();
+
+ // Adversário ataca após a tentativa
+
+ filaAcoes.offer(() -> {
+
+     executarGolpe(
+         adversario,
+         jogador,
+         golpeFinal
+     );
+ });
+
+ // Aplicar efeitos de fim de turno
+
+ filaAcoes.offer(() -> {
+
+     aplicarEfeitosFimTurno();
+ });
+
+ return false;
+}
 
 
 }

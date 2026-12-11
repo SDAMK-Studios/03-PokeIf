@@ -87,11 +87,36 @@ public class TelaBatalha {
 
  public void iniciar(EquipePokemon equipe,
                      Pokemon adversario) {
+	 
+	 
+	 
+	 
 
      batalha = new Batalha(equipe, adversario);
 
      inicializarTela();
  }
+ 
+
+//========================================
+//INICIAR BATALHA SELVAGEM
+//========================================
+
+public void iniciarSelvagem(
+      EquipePokemon equipe,
+      Pokemon adversario) {
+
+  batalha = new Batalha(
+      equipe, adversario
+  );
+
+  // Habilitar sistema de fuga
+
+  batalha.definirSelvagem(true);
+
+  inicializarTela();
+}
+
 
  // ========================================
  // INICIALIZAR INTERFACE DA BATALHA
@@ -537,12 +562,20 @@ y += queda;
 
      int alturaCard = 65;
 
-     String[] descricoes = {
-         "Utilizar um golpe",
-         "Acessar seus itens",
-         "Trocar Pokemon",
-         "Sair da batalha"
-     };
+
+String[] descricoes = {
+
+    "Utilizar um golpe",
+
+    "Acessar seus itens",
+
+    "Trocar Pokemon",
+
+    batalha.isSelvagem()
+        ? "Tentar fugir do Pokemon"
+        : "Fuga indisponivel"
+};
+
 
      // DESENHAR AS QUATRO OPÇÕES
 
@@ -1153,18 +1186,38 @@ private void confirmarOpcaoPrincipal() {
 
          break;
 
-     // =================================
-     // 3 - FUGIR
-     // =================================
 
-     case 3:
+      // =================================
+      // 3 - FUGIR
+      // =================================
 
-         batalha.mensagem =
-             "Nao e possivel fugir desta batalha!";
+      case 3:
 
-         exibindoMensagens = true;
+          if (!batalha.podeFugir()) {
 
-         break;
+              batalha.mensagem =
+                  "Nao e possivel fugir desta batalha!";
+
+              exibindoMensagens = true;
+
+              break;
+          }
+
+          // Executar tentativa de fuga
+
+          batalha.tentarFugir();
+
+          // Exibir resultado da tentativa
+
+          if (batalha.possuiMensagens()) {
+
+              batalha.avancarMensagem();
+
+              exibindoMensagens = true;
+          }
+
+          break;
+
  }
 }
 
@@ -1332,27 +1385,51 @@ private void confirmarOpcaoPrincipal() {
             25, 25
         );
 
-        // RESULTADO
 
-        String titulo;
-        String mensagem;
+     // ========================================
+     // RESULTADO DA BATALHA
+     // ========================================
 
-        if (batalha.vitoria) {
+     String titulo;
+     String mensagem;
 
-            titulo = "VITÓRIA!";
+     // FUGA BEM-SUCEDIDA
 
-            mensagem = "Você venceu a batalha Pokémon!";
+     if (batalha.fugiu) {
 
-            g2.setColor(new Color(233, 192, 92));
+         titulo = "FUGA BEM-SUCEDIDA!";
 
-        } else {
+         mensagem = "Voce conseguiu escapar!";
 
-            titulo = "DERROTA!";
+         g2.setColor(
+             new Color(196, 160, 255)
+         );
 
-            mensagem = "Seu Pokémon foi derrotado!";
+     // VITÓRIA
 
-            g2.setColor(new Color(228, 98, 98));
-        }
+     } else if (batalha.vitoria) {
+
+         titulo = "VITÓRIA!";
+
+         mensagem = "Você venceu a batalha Pokémon!";
+
+         g2.setColor(
+             new Color(233, 192, 92)
+         );
+
+     // DERROTA
+
+     } else {
+
+         titulo = "DERROTA!";
+
+         mensagem = "Seu Pokémon foi derrotado!";
+
+         g2.setColor(
+             new Color(228, 98, 98)
+         );
+     }
+
 
         // TÍTULO CENTRALIZADO
 

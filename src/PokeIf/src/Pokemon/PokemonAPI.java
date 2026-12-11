@@ -6,6 +6,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Random;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +24,22 @@ public class PokemonAPI {
 
     private static final String API_URL =
         "https://pokeapi.co/api/v2/pokemon/";
+    
+ // ========================================
+ // SISTEMA DE POKÉMON SELVAGENS
+ // ========================================
+
+ private static final String API_ESPECIES =
+     "https://pokeapi.co/api/v2/pokemon-species/";
+
+ private static final Random random =
+     new Random();
+
+ private static final List<String> especies =
+     new ArrayList<>();
+
+ private static final Map<String, JsonObject> cacheSelvagens =
+     new HashMap<>();
 
     private static final HttpClient client =
         HttpClient.newBuilder()
@@ -801,50 +821,421 @@ private static boolean buscarEvolucaoNaCadeia(
 }
 
 
+//========================================
+//CARREGAR LISTA DE ESPÉCIES
+//========================================
+
+private static void carregarListaEspecies()
+     throws Exception {
+
+ if (!especies.isEmpty()) {
+
+     return;
+ }
+
+ String url = API_ESPECIES + "?limit=200";
+
+ List<String> lista = new ArrayList<>();
+
+ while (url != null) {
+
+     JsonObject dados = consultarJSON(url);
+
+     for (JsonElement elemento :
+             dados.getAsJsonArray("results")) {
+
+         lista.add(
+             elemento.getAsJsonObject()
+                 .get("url")
+                 .getAsString()
+         );
+     }
+
+     JsonElement proxima = dados.get("next");
+
+     url = proxima == null ||
+           proxima.isJsonNull()
+         ? null
+         : proxima.getAsString();
+ }
+
+ especies.addAll(lista);
+
+ System.out.println(
+     "Especies disponiveis: " + especies.size()
+ );
+}
+
+//========================================
+//CONSULTAR DADOS COM CACHE
+//========================================
+
+private static JsonObject consultarSelvagem(String url)
+     throws Exception {
+
+ JsonObject dados = cacheSelvagens.get(url);
+
+ if (dados == null) {
+
+     dados = consultarJSON(url);
+
+     cacheSelvagens.put(url, dados);
+ }
+
+ return dados;
+}
+
+
+
+//========================================
+//CLASSIFICAR RARIDADE DO POKÉMON
+//========================================
+
+private static RaridadePokemon classificarRaridade(
+     JsonObject especie,
+     JsonObject dadosPokemon) {
+
+ // LENDÁRIOS E MÍTICOS
+
+ if (especie.get("is_legendary").getAsBoolean() ||
+     especie.get("is_mythical").getAsBoolean()) {
+
+     return RaridadePokemon.LENDARIO;
+ }
+
+ // SOMAR OS SEIS ATRIBUTOS BASE
+
+ int total = 0;
+
+ for (JsonElement elemento :
+         dadosPokemon.getAsJsonArray("stats")) {
+
+     total += elemento.getAsJsonObject()
+         .get("base_stat")
+         .getAsInt();
+ }
+
+ // CLASSIFICAR
+
+ if (total <= 300) {
+
+     return RaridadePokemon.COMUM;
+
+ } else if (total <= 400) {
+
+     return RaridadePokemon.INCOMUM;
+
+ } else if (total <= 500) {
+
+     return RaridadePokemon.RARO;
+
+ } else {
+
+     return RaridadePokemon.MUITO_RARO;
+ }
+}
+
+
+
+//========================================
+//CARREGAR GOLPES SELVAGENS
+//========================================
+
+public static void carregarGolpesSelvagens(
+     Pokemon pokemon) throws Exception {
+
+ JsonObject dados = consultarSelvagem(
+     API_URL + pokemon.nome + "/"
+ );
+
+ List<String> golpesDisponiveis =
+     new ArrayList<>();
+
+ // PROCURAR GOLPES APRENDIDOS POR NÍVEL
+
+ for (JsonElement elemento :
+         dados.getAsJsonArray("moves")) {
+
+     JsonObject movimento =
+         elemento.getAsJsonObject();
+
+     String nomeGolpe = movimento
+         .getAsJsonObject("move")
+         .get("name")
+         .getAsString();
+
+     for (JsonElement detalhe :
+             movimento.getAsJsonArray(
+                 "version_group_details")) {
+
+         JsonObject versao =
+             detalhe.getAsJsonObject();
+
+         String metodo = versao
+             .getAsJsonObject("move_learn_method")
+             .get("name")
+             .getAsString();
+
+         int nivelNecessario = versao
+             .get("level_learned_at")
+             .getAsInt();
+
+         if (metodo.equals("level-up") &&
+             nivelNecessario <= pokemon.nivel) {
+
+             golpesDisponiveis.add(nomeGolpe);
+
+             break;
+         }
+     }
+ }
+
+ // EMBARALHAR GOLPES
+
+ Collections.shuffle(
+     golpesDisponiveis, random
+ );
+
+ List<Golpe> golpesSuporte =
+     new ArrayList<>();
+
+ // PRIORIZAR GOLPES QUE CAUSAM DANO
+
+ for (String nome : golpesDisponiveis) {
+
+     if (pokemon.getGolpes().size() >= 4) {
+
+         break;
+     }
+
+     Golpe golpe = buscarGolpe(nome);
+
+     if (golpe.ppMaximo <= 0) {
+
+         continue;
+     }
+
+     if (golpe.poder > 0) {
+
+         pokemon.aprenderGolpe(golpe);
+
+     } else {
+
+         golpesSuporte.add(golpe);
+     }
+ }
+
+ // GARANTIR PELO MENOS UM GOLPE DE DANO
+
+ if (pokemon.getGolpes().isEmpty()) {
+
+     pokemon.aprenderGolpe(
+         buscarGolpe("tackle")
+     );
+ }
+
+ // COMPLETAR COM GOLPES DE SUPORTE
+
+ for (Golpe golpe : golpesSuporte) {
+
+     if (pokemon.getGolpes().size() >= 4) {
+
+         break;
+     }
+
+     pokemon.aprenderGolpe(golpe);
+ }
+}
+
+
+
+//========================================
+//CARREGAR POKÉMON SELVAGEM
+//========================================
+
+public static Pokemon carregarPokemonSelvagem(
+     RaridadePokemon raridade,
+     int nivel) throws Exception {
+
+ carregarListaEspecies();
+
+ // Embaralhar espécies sem alterar a lista original
+
+ List<String> candidatos =
+     new ArrayList<>(especies);
+
+ Collections.shuffle(candidatos, random);
+
+ int tentativas = 0;
+
+ for (String urlEspecie : candidatos) {
+
+     // Limitar consultas por encontro
+
+     if (++tentativas > 80) {
+
+         break;
+     }
+
+     JsonObject especie =
+         consultarSelvagem(urlEspecie);
+
+     boolean lendario =
+         especie.get("is_legendary").getAsBoolean()
+         || especie.get("is_mythical").getAsBoolean();
+
+     // Evitar consultas desnecessárias
+
+     if (lendario !=
+         (raridade == RaridadePokemon.LENDARIO)) {
+
+         continue;
+     }
+
+     String urlPokemon = null;
+
+     // BUSCAR VARIEDADE PADRÃO
+
+     for (JsonElement elemento :
+             especie.getAsJsonArray("varieties")) {
+
+         JsonObject variedade =
+             elemento.getAsJsonObject();
+
+         if (variedade.get("is_default")
+                 .getAsBoolean()) {
+
+             urlPokemon = variedade
+                 .getAsJsonObject("pokemon")
+                 .get("url")
+                 .getAsString();
+
+             break;
+         }
+     }
+
+     if (urlPokemon == null) {
+
+         continue;
+     }
+
+     JsonObject dadosPokemon =
+         consultarSelvagem(urlPokemon);
+
+     // VERIFICAR RARIDADE
+
+     RaridadePokemon raridadeEncontrada =
+         classificarRaridade(
+             especie, dadosPokemon
+         );
+
+     if (raridadeEncontrada != raridade) {
+
+         continue;
+     }
+
+     // VERIFICAR SPRITES
+
+     JsonObject sprites =
+         dadosPokemon.getAsJsonObject("sprites");
+
+     if (sprites.get("front_default").isJsonNull() ||
+         sprites.get("back_default").isJsonNull()) {
+
+         continue;
+     }
+
+     // CARREGAR POKÉMON
+
+     String nome = dadosPokemon
+         .get("name")
+         .getAsString();
+
+     Pokemon pokemon = buscarPokemon(nome);
+
+     pokemon.definirNivel(nivel);
+
+     pokemon.evolucaoAutomatica = false;
+
+     carregarGolpesSelvagens(pokemon);
+
+     pokemon.recuperarTudo();
+
+     pokemon.resetarStatusBatalha();
+
+     // INFORMAÇÕES NO CONSOLE
+
+     System.out.println("====================");
+     System.out.println("POKEMON SELVAGEM");
+     System.out.println("====================");
+
+     System.out.println("Nome: " + pokemon.nome);
+
+     System.out.println("Raridade: " + raridade);
+
+     System.out.println("Nivel: " + pokemon.nivel);
+
+     System.out.println("Tipo: " + pokemon.tipo);
+
+     System.out.println("HP: " + pokemon.hpMaximo);
+
+     System.out.println("====================");
+     System.out.println("GOLPES");
+     System.out.println("====================");
+
+     for (Golpe golpe : pokemon.getGolpes()) {
+
+         System.out.println(
+             golpe.nome + " | PP: "
+             + golpe.ppAtual + "/"
+             + golpe.ppMaximo
+         );
+     }
+
+     System.out.println("====================");
+
+     return pokemon;
+ }
+
+ throw new Exception(
+     "Nao foi encontrado Pokemon disponivel da raridade "
+     + raridade
+ );
+}
+
+
 //TESTAR POKÉMON COM GOLPES
 
 
 public static void main(String[] args) {
 
-    try {
+    for (RaridadePokemon raridade :
+            RaridadePokemon.values()) {
 
-        String[] nomes = {
+        try {
 
-            "rattata",
-            "raticate",
-            "pidgey",
-            "pidgeotto",
-            "pidgeot",
-            "charmander",
-            "mewtwo"
-        };
-
-        for (String nome : nomes) {
-
-            Pokemon pokemon = buscarPokemon(nome);
+            Pokemon pokemon =
+                carregarPokemonSelvagem(
+                    raridade, 5
+                );
 
             System.out.println(
-                "Pokemon: " + pokemon.nome
+                "TESTE APROVADO: "
+                + pokemon.nome
+                + " | " + raridade
             );
 
-            System.out.println(
-                "Proxima evolucao: "
-                + pokemon.getProximaEvolucao()
+        } catch (Exception e) {
+
+            System.err.println(
+                "FALHA NO TESTE: " + raridade
             );
 
-            System.out.println(
-                "Nivel necessario: "
-                + pokemon.getNivelEvolucao()
-            );
-
-            System.out.println("--------------------");
+            e.printStackTrace();
         }
-
-    } catch (Exception e) {
-
-        e.printStackTrace();
     }
 }
+
 
 
 }

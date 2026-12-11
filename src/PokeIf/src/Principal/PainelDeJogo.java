@@ -14,6 +14,8 @@ import java.util.List;
 import javax.swing.JPanel;
 import java.util.Queue;
 import java.util.ArrayDeque;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 // ============================================
 // IMPORTAÇÕES DAS ENTIDADES
@@ -37,6 +39,7 @@ import Pokemon.SelecaoPokemon;
 import Pokemon.TelaBatalha;
 import Pokemon.TelaEvolucao;
 import Pokemon.Golpe;
+import Pokemon.GerenciadorEncontros;
 
 
 // ============================================
@@ -120,6 +123,18 @@ public class PainelDeJogo extends JPanel implements Runnable {
     public TelaEvolucao telaEvolucao =
         new TelaEvolucao();
     
+	 // ========================================
+	 // SISTEMA DE ENCONTROS SELVAGENS
+	 // ========================================
+	
+	 public final GerenciadorEncontros gerenciadorEncontros =
+	     new GerenciadorEncontros(tileM.mapScale);
+	
+	 private volatile CompletableFuture<Pokemon>
+	     carregamentoSelvagem = null;
+	
+	 private boolean batalhaSelvagem = false;
+	    
  // Fila de Pokémon aguardando evolução
 
     private final Queue<Pokemon> filaEvolucoes =
@@ -320,6 +335,19 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
             return;
         }
+        
+
+	     // ========================================
+	     // 14.0.1 - CARREGAMENTO SELVAGEM
+	     // ========================================
+	
+	     if (carregamentoSelvagem != null) {
+	
+	         atualizarCarregamentoSelvagem();
+	
+	         return;
+	     }
+	
 
 
 	     // ====================================
@@ -371,10 +399,20 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
          // Processar resultados da campanha
 
-         if (chefeEmBatalha != null) {
 
-             processarResultadoChefe();
-         }
+	      // Processar resultado da batalha
+	
+	      if (chefeEmBatalha != null) {
+	
+	          processarResultadoChefe();
+	
+	      } else if (batalhaSelvagem) {
+
+	    	    processarResultadoSelvagem(
+	    	        venceu,
+	    	        telaBatalha.batalha.fugiu
+	    	    );
+	    	}
 
          // Limpar batalha encerrada
 
@@ -472,6 +510,8 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // ====================================
 
         if (KeyH.mapToLoad != 0) {
+        	
+        	gerenciadorEncontros.reiniciar();
 
             catraca.bloquearEntrada();
         }
@@ -626,11 +666,41 @@ public class PainelDeJogo extends JPanel implements Runnable {
             }
         }
 
-        // ====================================
-        // 14.9 - ATUALIZAÇÃO DO JOGADOR
-        // ====================================
 
-        player.update();
+		     // ========================================
+		     // 14.9 - ATUALIZAÇÃO DO JOGADOR
+		     // ========================================
+		
+		     // Guardar posição anterior
+		
+		     int xAnterior = player.worldX;
+		     int yAnterior = player.worldY;
+		
+		     // Atualizar movimentação
+		
+		     player.update();
+		
+		     // Calcular deslocamento real
+		
+		     int deslocamentoX =
+		         player.worldX - xAnterior;
+		
+		     int deslocamentoY =
+		         player.worldY - yAnterior;
+		
+		     // Verificar encontros selvagens
+		
+		     if (!dialogo.ativo &&
+		         verificarEncontroSelvagem(
+		             deslocamentoX,
+		             deslocamentoY
+		         )) {
+		
+		         tileM.updateCamera();
+		
+		         return;
+		     }
+
 
         // ====================================
         // 14.10 - TRANSIÇÕES AUTOMÁTICAS
@@ -656,6 +726,61 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         Graphics2D g2 =
             (Graphics2D) g.create();
+        
+
+     // ========================================
+     // TELA DE CARREGAMENTO SELVAGEM
+     // ========================================
+
+     if (carregamentoSelvagem != null) {
+
+         g2.setColor(new Color(30, 16, 48));
+
+         g2.fillRect(
+             0, 0,
+             screenWidth, screenHeight
+         );
+
+         g2.setColor(new Color(190, 145, 255));
+
+         g2.setFont(
+             g2.getFont().deriveFont(30f)
+         );
+
+         String titulo = "ENCONTRO SELVAGEM!";
+
+         int larguraTitulo =
+             g2.getFontMetrics().stringWidth(titulo);
+
+         g2.drawString(
+             titulo,
+             (screenWidth - larguraTitulo) / 2,
+             screenHeight / 2 - 20
+         );
+
+         g2.setColor(Color.WHITE);
+
+         g2.setFont(
+             g2.getFont().deriveFont(18f)
+         );
+
+         String mensagem =
+             "Carregando Pokemon...";
+
+         int larguraMensagem =
+             g2.getFontMetrics().stringWidth(mensagem);
+
+         g2.drawString(
+             mensagem,
+             (screenWidth - larguraMensagem) / 2,
+             screenHeight / 2 + 25
+         );
+
+         g2.dispose();
+
+         return;
+     }
+
 
         // ====================================
         // 15.0 - GAME OVER
@@ -783,14 +908,16 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         // Impede conflitos entre telas
 
-        if (telaGameOver.ativo ||
+        if ( carregamentoSelvagem != null ||
+        	telaGameOver.ativo ||
             telaBatalha.ativo ||
             telaEvolucao.ativo ||
             telaBatalha.batalha != null ||
             dialogo.ativo ||
             menuPokemon.ativo ||
             selecaoPokemon == null ||
-            selecaoPokemon.ativo) {
+            selecaoPokemon.ativo 
+            ) {
 
             return;
         }
@@ -1511,6 +1638,14 @@ public class PainelDeJogo extends JPanel implements Runnable {
         chefePendente = null;
 
         chefeEmBatalha = null;
+          
+     // Reiniciar encontros selvagens
+
+        gerenciadorEncontros.reiniciar();
+
+        batalhaSelvagem = false;
+
+        carregamentoSelvagem = null;
 
         // ====================================
         // 22.3 - REINICIAR EQUIPE POKÉMON
@@ -1846,6 +1981,283 @@ private void iniciarProximaEvolucao() {
           return;
       }
   }
+}
+
+
+//========================================
+//26. SISTEMA DE ENCONTROS SELVAGENS
+//========================================
+
+//========================================
+//26.1 - VERIFICAR ENCONTRO
+//========================================
+
+private boolean verificarEncontroSelvagem(
+     int deslocamentoX,
+     int deslocamentoY) {
+
+ if (telaBatalha.ativo ||
+     telaBatalha.batalha != null ||
+     telaEvolucao.ativo ||
+     telaGameOver.ativo ||
+     dialogo.ativo ||
+     menuPokemon.ativo ||
+     carregamentoSelvagem != null) {
+
+     return false;
+ }
+
+ // Obter área de colisão de Felipe
+
+ Rectangle areaJogador = new Rectangle(
+
+     player.worldX + player.solidArea.x,
+
+     player.worldY + player.solidArea.y,
+
+     player.solidArea.width,
+
+     player.solidArea.height
+ );
+
+ // Verificar se ocorreu um encontro
+
+ boolean encontro =
+     gerenciadorEncontros.verificarEncontro(
+
+         mapaAtual,
+
+         areaJogador,
+
+         deslocamentoX,
+
+         deslocamentoY
+     );
+
+ if (!encontro) {
+
+     return false;
+ }
+
+ return iniciarCarregamentoSelvagem();
+}
+
+
+//========================================
+//26.2 - INICIAR CARREGAMENTO SELVAGEM
+//========================================
+
+private boolean iniciarCarregamentoSelvagem() {
+
+ Pokemon jogador =
+     equipePokemon.getPokemonAtivo();
+
+ if (jogador == null) {
+
+     return false;
+ }
+
+ // Verificar Pokémon disponível
+
+ if (jogador.estaDerrotado()) {
+
+     int indice =
+         equipePokemon.buscarProximoDisponivel();
+
+     if (indice == -1) {
+
+         return false;
+     }
+
+     if (!equipePokemon.trocarPokemon(indice)) {
+
+         return false;
+     }
+ }
+
+ // Limpar comandos do teclado
+
+ limparComandos();
+
+ System.out.println("====================");
+ System.out.println("CARREGANDO ENCONTRO SELVAGEM");
+ System.out.println("====================");
+
+ // Carregar em uma thread separada
+
+ carregamentoSelvagem =
+     CompletableFuture.supplyAsync(() -> {
+
+         try {
+
+             return gerenciadorEncontros
+                 .gerarPokemonSelvagem();
+
+         } catch (Exception e) {
+
+             throw new CompletionException(e);
+         }
+     });
+
+ return true;
+}
+
+
+//========================================
+//26.3 - FINALIZAR CARREGAMENTO SELVAGEM
+//========================================
+
+private void atualizarCarregamentoSelvagem() {
+
+ limparComandos();
+
+ if (!carregamentoSelvagem.isDone()) {
+
+     return;
+ }
+
+ try {
+
+     Pokemon adversario =
+         carregamentoSelvagem.join();
+
+     if (adversario == null) {
+
+         throw new Exception(
+             "Pokemon selvagem invalido!"
+         );
+     }
+
+     // Não pertence à campanha
+
+     chefeEmBatalha = null;
+     chefePendente = null;
+
+     menuPokemon.ativo = false;
+
+     // Iniciar batalha
+
+     telaBatalha.iniciarSelvagem(
+    		    equipePokemon,
+    		    adversario
+    		);
+
+     batalhaSelvagem = true;
+
+     System.out.println("====================");
+     System.out.println("BATALHA SELVAGEM INICIADA");
+
+     System.out.println(
+         "Adversario: " + adversario.nome
+     );
+
+     System.out.println(
+         "Nivel: " + adversario.nivel
+     );
+
+     System.out.println("====================");
+
+ } catch (Exception e) {
+
+     batalhaSelvagem = false;
+
+     gerenciadorEncontros.protegerAposBatalha();
+
+     System.err.println(
+         "Erro ao carregar Pokemon selvagem!"
+     );
+
+     e.printStackTrace();
+
+     dialogo.abrir(
+         "Encontro selvagem",
+         "Nao foi possivel carregar o Pokemon.\n"
+         + "Verifique sua conexao."
+     );
+
+ } finally {
+
+     carregamentoSelvagem = null;
+
+     limparComandos();
+ }
+}
+
+
+//========================================
+//26.4 - PROCESSAR RESULTADO SELVAGEM
+//========================================
+
+
+//========================================
+//26.4 - PROCESSAR RESULTADO SELVAGEM
+//========================================
+
+private void processarResultadoSelvagem(
+     boolean venceu,
+     boolean fugiu) {
+
+ batalhaSelvagem = false;
+
+ // Proteção de três passos
+
+ gerenciadorEncontros.protegerAposBatalha();
+
+ // ====================================
+ // FUGA BEM-SUCEDIDA
+ // ====================================
+
+ if (fugiu) {
+
+     System.out.println("====================");
+     System.out.println("FUGA SELVAGEM CONCLUIDA");
+     System.out.println("====================");
+
+     System.out.println(
+         "Felipe retornou ao mapa!"
+     );
+
+     System.out.println(
+         "Nenhuma experiencia recebida."
+     );
+
+ // ====================================
+ // VITÓRIA
+ // ====================================
+
+ } else if (venceu) {
+
+     System.out.println(
+         "Vitoria contra Pokemon selvagem!"
+     );
+
+ // ====================================
+ // DERROTA
+ // ====================================
+
+ } else {
+
+     System.out.println(
+         "Derrota contra Pokemon selvagem!"
+     );
+
+     if (equipePokemon.todosDerrotados()) {
+
+         equipePokemon.recuperarEquipe();
+
+         player.setDefaultValues();
+
+         tileM.updateCamera();
+
+         dialogo.abrir(
+             "Recuperacao",
+             "Sua equipe ficou sem energia!\n"
+             + "Seus Pokemon foram recuperados."
+         );
+     }
+ }
+
+ limparComandos();
 }
 
 

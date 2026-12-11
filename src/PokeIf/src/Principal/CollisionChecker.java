@@ -339,8 +339,10 @@ public class CollisionChecker {
         addObstacle(30, 98, 550, 134);
 
         // Arbustos
+        
+        // Arbustos - Área de encontros selvagens
+        // addObstacle(625, 195, 191, 44);
 
-        addObstacle(625, 195, 191, 44);
 
         // Postes de iluminação
 
