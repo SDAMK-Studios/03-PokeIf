@@ -10,6 +10,12 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.image.BufferedImage;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 import java.util.List;
 import javax.swing.JPanel;
 import java.util.Queue;
@@ -78,6 +84,10 @@ public class PainelDeJogo extends JPanel {
     // Resolução: 768 x 576
     public final int screenWidth = tileSize * maxScreenCol;
     public final int screenHeight = tileSize * maxScreenRow;
+
+    private final BufferedImage quadro = new BufferedImage(
+            screenWidth, screenHeight, BufferedImage.TYPE_INT_RGB);
+    private Rectangle limitesJanela;
 
     // ========================================
     // 2. CONFIGURAÇÕES DO MUNDO
@@ -237,6 +247,13 @@ public class PainelDeJogo extends JPanel {
         this.setDoubleBuffered(true);
 
         this.addKeyListener(KeyH);
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent evento) {
+                limparComandos();
+                KeyH.liberarTeclas();
+            }
+        });
 
         this.setFocusable(true);
 
@@ -739,17 +756,57 @@ public class PainelDeJogo extends JPanel {
     // 15. RENDERIZAÇÃO DO JOGO
     // ========================================
 
+    void alternarTelaCheia() {
+        if (!(SwingUtilities.getWindowAncestor(this) instanceof JFrame janela)) return;
+        boolean entrar = limitesJanela == null;
+        Rectangle destino;
+        if (entrar) {
+            limitesJanela = janela.getBounds();
+            destino = janela.getGraphicsConfiguration().getBounds();
+        } else {
+            destino = limitesJanela;
+            limitesJanela = null;
+        }
+
+        // Manter o mesmo painel, sua partida e seu relógio nas duas exibições.
+        janela.dispose();
+        janela.setUndecorated(entrar);
+        janela.setBounds(destino);
+        janela.setVisible(true);
+        SwingUtilities.invokeLater(this::requestFocusInWindow);
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
-
         super.paintComponent(g);
 
-        Graphics2D g2 =
-            (Graphics2D) g.create();
+        // Renderizar tudo na resolução lógica, inclusive diálogos e menus.
+        Graphics2D cena = quadro.createGraphics();
+        try {
+            cena.setColor(getBackground());
+            cena.fillRect(0, 0, screenWidth, screenHeight);
+            desenharCena(cena);
+        } finally {
+            cena.dispose();
+        }
 
+        int unidade = Math.min(getWidth() / 4, getHeight() / 3);
+        int largura = unidade * 4;
+        int altura = unidade * 3;
+        Graphics2D tela = (Graphics2D) g.create();
+        try {
+            tela.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            tela.drawImage(quadro, (getWidth() - largura) / 2, (getHeight() - altura) / 2,
+                    largura, altura, null);
+        } finally {
+            tela.dispose();
+        }
+    }
+
+    private void desenharCena(Graphics2D g2) {
         if (telaFinal.isAtiva()) {
             telaFinal.draw(g2, screenWidth, screenHeight);
-            g2.dispose();
             return;
         }
         
@@ -802,7 +859,6 @@ public class PainelDeJogo extends JPanel {
              screenHeight / 2 + 25
          );
 
-         g2.dispose();
 
          return;
      }
@@ -820,7 +876,6 @@ public class PainelDeJogo extends JPanel {
                 screenHeight
             );
 
-            g2.dispose();
 
             return;
         }
@@ -837,7 +892,6 @@ public class PainelDeJogo extends JPanel {
                 screenHeight
             );
 
-            g2.dispose();
 
             return;
         }
@@ -854,7 +908,6 @@ public class PainelDeJogo extends JPanel {
                 screenHeight
             );
 
-            g2.dispose();
 
             return;
         }
@@ -935,7 +988,6 @@ public class PainelDeJogo extends JPanel {
             dialogo.draw(g2);
         }
 
-        g2.dispose();
     }
 
    

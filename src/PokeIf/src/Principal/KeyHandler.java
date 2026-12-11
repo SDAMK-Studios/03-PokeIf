@@ -45,7 +45,12 @@ public class KeyHandler implements KeyListener {
     // ========================================
 
     private boolean enterHeld = false;
-    
+    private boolean f11Held = false;
+
+    void liberarTeclas() {
+        eHeld = pHeld = gHeld = mHeld = enterHeld = false;
+    }
+
     @Override
     public void keyTyped(KeyEvent e) {
 
@@ -59,6 +64,14 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+
+        if (code == KeyEvent.VK_F11) {
+            if (!f11Held) {
+                f11Held = true;
+                pj.alternarTelaCheia();
+            }
+            return;
+        }
 
         // Não aceitar a repetição de ENTER do reinício como seleção de inicial.
         if (code == KeyEvent.VK_ENTER && enterHeld) {
@@ -385,6 +398,10 @@ public class KeyHandler implements KeyListener {
     public void keyReleased(KeyEvent e) {
 
         int code = e.getKeyCode();
+
+        if (code == KeyEvent.VK_F11) {
+            f11Held = false;
+        }
 
         // IMPORTANTE:
         // As teclas devem ser liberadas em
