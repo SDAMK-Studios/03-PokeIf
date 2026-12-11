@@ -46,16 +46,6 @@ public class KeyHandler implements KeyListener {
 
     private boolean enterHeld = false;
     
- // Modo desenvolvedor temporario
-
-    private boolean f8Held = false;
-
-    // ========================================
-    // 6. TROCA DE MAPAS
-    // ========================================
-
-    public int mapToLoad = 0;
-
     @Override
     public void keyTyped(KeyEvent e) {
 
@@ -89,23 +79,6 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-     // ====================================
-     // MODO DESENVOLVEDOR - V7.10.0
-     // ====================================
-
-     if (code == KeyEvent.VK_F8) {
-
-         if (!f8Held) {
-
-             f8Held = true;
-
-             pj.testarWilson();
-         }
-
-         return;
-     }
-
-        
      // Bloquear comandos durante carregamento selvagem
 
         if (pj.estaCarregandoSelvagem()) {
@@ -232,7 +205,6 @@ public class KeyHandler implements KeyListener {
          leftPressed = false;
          rightPressed = false;
 
-         mapToLoad = 0;
 
          // Selecionar opção superior
 
@@ -326,7 +298,6 @@ public class KeyHandler implements KeyListener {
 
                     interactPressed = false;
 
-                    mapToLoad = 0;
                 }
             }
 
@@ -400,29 +371,6 @@ public class KeyHandler implements KeyListener {
             eHeld = true;
         }
 
-        // ====================================
-        // 7.11 - TROCA MANUAL DE MAPAS
-        // ====================================
-
-        if (code == KeyEvent.VK_1) {
-
-            mapToLoad = 1;
-        }
-
-        if (code == KeyEvent.VK_2) {
-
-            mapToLoad = 2;
-        }
-
-        if (code == KeyEvent.VK_3) {
-
-            mapToLoad = 3;
-        }
-
-        if (code == KeyEvent.VK_4) {
-
-            mapToLoad = 4;
-        }
     }
 
     // ========================================
@@ -499,13 +447,6 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_ENTER) {
 
             enterHeld = false;
-        }
-        
-     // Liberar tecla do modo desenvolvedor
-
-        if (code == KeyEvent.VK_F8) {
-
-            f8Held = false;
         }
     }
 }

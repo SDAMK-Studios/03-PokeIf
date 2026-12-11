@@ -82,42 +82,4 @@ public class CalculadoraDano {
         return Math.max(1, dano);
     }
 
-    // TESTE DE DANO
-
-    public static void main(String[] args) {
-
-        try {
-
-            Pokemon atacante =
-                PokemonAPI.buscarPokemon("charmander");
-
-            Pokemon defensor =
-                PokemonAPI.buscarPokemon("bulbasaur");
-
-            Golpe golpe =
-                PokemonAPI.buscarGolpe("ember");
-
-            int dano = calcularDano(
-                atacante, defensor, golpe
-            );
-
-            System.out.println("Atacante: " + atacante.nome);
-
-            System.out.println("Defensor: " + defensor.nome);
-
-            System.out.println("Golpe: " + golpe.nome);
-
-            System.out.println("Dano: " + dano);
-
-            System.out.println("Efetividade: "
-                + Efetividade.calcular(
-                    golpe.tipo, defensor.tipo
-                )
-            );
-
-        } catch (Exception e) {
-
-            e.printStackTrace();
-        }
-    }
 }

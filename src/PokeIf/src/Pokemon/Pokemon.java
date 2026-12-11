@@ -250,9 +250,6 @@ public class Pokemon {
 
      calcularAtributos();
 
-     System.out.println(
-         nome + " subiu para o nível " + nivel + "!"
-     );
 
      // VERIFICAR SE PODE EVOLUIR
 
@@ -298,117 +295,6 @@ public class Pokemon {
     public int estagioPrecisao = 0;
 
     public boolean comSemente = false;
-
-
-public static void main(String[] args) {
-
-    try {
-
-    	Pokemon p = PokemonAPI.buscarPokemon("squirtle");
-
-        PokemonAPI.carregarGolpesIniciais(p);
-
-        System.out.println("====================");
-        System.out.println("INÍCIO DA CAMPANHA");
-        System.out.println("Pokémon: " + p.nome);
-        System.out.println("Nível inicial: " + p.nivel);
-
-        // BATALHA 1 - IGOR PAIN
-
-        System.out.println("====================");
-        System.out.println("VITÓRIA CONTRA IGOR PAIN");
-
-        p.ganharExperiencia(11000);
-        p.recuperarTudo();
-
-        System.out.println("Nível atual: " + p.nivel);
-
-        // BATALHA 2 - MARGOD
-
-        System.out.println("====================");
-        System.out.println("VITÓRIA CONTRA MARGOD");
-
-        p.ganharExperiencia(18000);
-
-        // APRENDER NOVO GOLPE
-
-
-     // NOVO GOLPE APÓS MARGOD
-
-     String nomeGolpe = switch (p.nome) {
-
-         case "ivysaur" -> "razor-leaf";
-
-         case "charmeleon" -> "flamethrower";
-
-         case "wartortle" -> "water-pulse";
-
-         default -> null;
-     };
-
-     if (nomeGolpe != null) {
-
-         Golpe novoGolpe = PokemonAPI.buscarGolpe(nomeGolpe);
-
-         p.substituirGolpe(2, novoGolpe);
-     }
-
-        p.recuperarTudo();
-
-        System.out.println("Nível atual: " + p.nivel);
-
-        // BATALHA 3 - THO+
-
-        System.out.println("====================");
-        System.out.println("VITÓRIA CONTRA THO+");
-
-        p.ganharExperiencia(33000);
-        p.recuperarTudo();
-
-        System.out.println("Nível atual: " + p.nivel);
-
-        // BATALHA 4 - OGER
-
-        System.out.println("====================");
-        System.out.println("VITÓRIA CONTRA OGER");
-
-        p.ganharExperiencia(59500);
-        p.recuperarTudo();
-
-        System.out.println("Nível atual: " + p.nivel);
-
-        // RESULTADO FINAL
-
-        System.out.println("====================");
-        System.out.println("CAMPANHA CONCLUÍDA");
-        System.out.println("====================");
-
-        System.out.println("Pokémon: " + p.nome);
-        System.out.println("Nível: " + p.nivel);
-        System.out.println("HP: " + p.hpAtual + "/" + p.hpMaximo);
-        System.out.println("Ataque: " + p.ataque);
-        System.out.println("Defesa: " + p.defesa);
-        System.out.println("Velocidade: " + p.velocidade);
-        System.out.println("XP restante: " + p.experiencia);
-
-        // EXIBIR GOLPES FINAIS
-
-        System.out.println("====================");
-        System.out.println("GOLPES FINAIS");
-
-        for (Golpe golpe : p.getGolpes()) {
-
-            System.out.println(
-                golpe.nome + " | PP: "
-                + golpe.ppAtual + "/" + golpe.ppMaximo
-            );
-        }
-
-    } catch (Exception e) {
-
-        e.printStackTrace();
-    }
-}
 
 
  // SUBSTITUIR GOLPE

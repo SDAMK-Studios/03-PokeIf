@@ -190,8 +190,6 @@ public class PokemonAPI {
         return 0;
     }
 
-    // TESTE DA API
-
 
  // BUSCAR GOLPE NA POKEAPI
 
@@ -1175,7 +1173,6 @@ public static Pokemon carregarPokemonSelvagem(
 
      System.out.println("Nome: " + pokemon.nome);
 
-     System.out.println("Raridade: " + raridade);
      
      System.out.println(
     		    "Raridade: " + pokemon.getRaridade()
@@ -1210,40 +1207,5 @@ public static Pokemon carregarPokemonSelvagem(
      + raridade
  );
 }
-
-
-//TESTAR POKÉMON COM GOLPES
-
-
-public static void main(String[] args) {
-
-    for (RaridadePokemon raridade :
-            RaridadePokemon.values()) {
-
-        try {
-
-            Pokemon pokemon =
-                carregarPokemonSelvagem(
-                    raridade, 5
-                );
-
-            System.out.println(
-                "TESTE APROVADO: "
-                + pokemon.nome
-                + " | " + raridade
-            );
-
-        } catch (Exception e) {
-
-            System.err.println(
-                "FALHA NO TESTE: " + raridade
-            );
-
-            e.printStackTrace();
-        }
-    }
-}
-
-
 
 }

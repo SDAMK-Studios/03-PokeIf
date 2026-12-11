@@ -138,38 +138,4 @@ public class Efetividade {
         return false;
     }
 
-    // TESTE DE EFETIVIDADE
-
-    public static void main(String[] args) {
-
-        System.out.println(
-            "Fogo contra Venusaur: "
-            + calcular("fire", "grass / poison")
-        );
-
-        System.out.println(
-            "Água contra Charizard: "
-            + calcular("water", "fire / flying")
-        );
-
-        System.out.println(
-            "Pedra contra Charizard: "
-            + calcular("rock", "fire / flying")
-        );
-
-        System.out.println(
-            "Planta contra Blastoise: "
-            + calcular("grass", "water")
-        );
-
-        System.out.println(
-            "Terrestre contra Charizard: "
-            + calcular("ground", "fire / flying")
-        );
-
-        System.out.println(
-            "Fogo contra Blastoise: "
-            + calcular("fire", "water")
-        );
-    }
 }

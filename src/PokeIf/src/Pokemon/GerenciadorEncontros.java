@@ -181,57 +181,6 @@ public class GerenciadorEncontros {
 
      return 3 + random.nextInt(3);
  }
- 
-
-public static void main(String[] args) {
-
-    GerenciadorEncontros gerenciador =
-        new GerenciadorEncontros(2);
-
-    int[] resultados = new int[5];
-
-    for (int i = 0; i < 10000; i++) {
-
-        RaridadePokemon raridade =
-            gerenciador.sortearRaridade();
-
-        resultados[raridade.ordinal()]++;
-    }
-
-    System.out.println("====================");
-    System.out.println("TESTE DE RARIDADES");
-    System.out.println("====================");
-
-    for (RaridadePokemon raridade :
-         RaridadePokemon.values()) {
-
-        int quantidade =
-            resultados[raridade.ordinal()];
-
-        System.out.println(
-            raridade + ": "
-            + quantidade + " | "
-            + quantidade / 100.0 + "%"
-        );
-    }
-
-    System.out.println("====================");
-    System.out.println("TESTE DE NIVEIS");
-    System.out.println("====================");
-
-    for (int i = 0; i < 10; i++) {
-
-        System.out.println(
-            "Nivel sorteado: "
-            + gerenciador.sortearNivel()
-        );
-    }
-}
-
-
-//========================================
-//9. GERAR POKÉMON SELVAGEM
-//========================================
 
 public Pokemon gerarPokemonSelvagem()
      throws Exception {
