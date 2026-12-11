@@ -2,7 +2,6 @@
 package Pokemon;
 
 import java.awt.image.BufferedImage;
-import java.io.File;
 import javax.imageio.ImageIO;
 
 public class SpriteChefe {
@@ -76,7 +75,7 @@ public class SpriteChefe {
         try {
 
             BufferedImage imagem = ImageIO.read(
-                new File("res" + caminho)
+                getClass().getResource(caminho)
             );
 
             if (imagem == null) {
@@ -86,9 +85,6 @@ public class SpriteChefe {
                 );
             }
 
-            System.out.println(
-                "Sprite carregado: " + caminho
-            );
 
             return imagem;
 

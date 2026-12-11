@@ -8,7 +8,11 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Random;
 import java.util.Collections;
-import java.util.HashMap;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import java.util.ArrayList;
@@ -38,8 +42,18 @@ public class PokemonAPI {
  private static final List<String> especies =
      new ArrayList<>();
 
- private static final Map<String, JsonObject> cacheSelvagens =
-     new HashMap<>();
+    // Compartilhamos só dados de leitura. HP, PP e atributos pertencem a cada partida.
+    private static final Map<String, JsonObject> respostas = cacheLimitado(128);
+    private static final Map<String, BufferedImage> sprites = cacheLimitado(64);
+
+    private static <T> Map<String, T> cacheLimitado(int limite) {
+        return Collections.synchronizedMap(new LinkedHashMap<>(limite, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, T> entrada) {
+                return size() > limite;
+            }
+        });
+    }
 
     private static final HttpClient client =
         HttpClient.newBuilder()
@@ -51,28 +65,11 @@ public class PokemonAPI {
     public static Pokemon buscarPokemon(String nome)
             throws Exception {
 
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(API_URL + nome.toLowerCase()))
-            .timeout(Duration.ofSeconds(20))
-            .GET()
-            .build();
+        JsonObject dados = consultarJSON(API_URL + nome.toLowerCase(Locale.ROOT) + "/");
+        return criarPokemon(dados);
+    }
 
-        HttpResponse<String> response = client.send(
-            request,
-            HttpResponse.BodyHandlers.ofString()
-        );
-
-        if (response.statusCode() != 200) {
-
-            throw new Exception(
-                "Erro na API: " + response.statusCode()
-            );
-        }
-
-        JsonObject dados = JsonParser
-            .parseString(response.body())
-            .getAsJsonObject();
-
+    private static Pokemon criarPokemon(JsonObject dados) throws Exception {
         // INFORMAÇÕES PRINCIPAIS
 
         int id = dados.get("id").getAsInt();
@@ -113,58 +110,12 @@ public class PokemonAPI {
             velocidade
         );
 
-        // CARREGAR SPRITES
+        JsonObject imagens = dados.getAsJsonObject("sprites");
+        pokemon.spriteFrente = buscarSprite(imagens.get("front_default"));
+        pokemon.spriteCostas = buscarSprite(imagens.get("back_default"));
 
-        JsonObject sprites =
-            dados.getAsJsonObject("sprites");
-
-        if (!sprites.get("front_default").isJsonNull()) {
-
-            pokemon.spriteFrente = ImageIO.read(
-                URI.create(
-                    sprites.get("front_default")
-                        .getAsString()
-                ).toURL()
-            );
-        }
-
-        if (!sprites.get("back_default").isJsonNull()) {
-
-            pokemon.spriteCostas = ImageIO.read(
-                URI.create(
-                    sprites.get("back_default")
-                        .getAsString()
-                ).toURL()
-            );
-        }
-        
-        
-        
-     // ========================================
-     // CARREGAR DADOS DE EVOLUÇÃO
-     // ========================================
-
-     try {
-
-         String urlEspecie = dados
-             .getAsJsonObject("species")
-             .get("url")
-             .getAsString();
-
-         carregarDadosEvolucao(
-             pokemon,
-             urlEspecie
-         );
-
-     } catch (Exception e) {
-
-         System.err.println(
-             "Erro ao carregar evolucao de "
-             + pokemon.nome + ": "
-             + e.getMessage()
-         );
-     }
-
+        // Uma resposta incompleta não deve eliminar a evolução de uma espécie.
+        carregarDadosEvolucao(pokemon, dados.getAsJsonObject("species").get("url").getAsString());
         return pokemon;
     }
 
@@ -196,30 +147,8 @@ public class PokemonAPI {
  public static Golpe buscarGolpe(String nome)
          throws Exception {
 
-     HttpRequest request = HttpRequest.newBuilder()
-         .uri(URI.create(
-             "https://pokeapi.co/api/v2/move/"
-             + nome.toLowerCase()
-         ))
-         .timeout(Duration.ofSeconds(20))
-         .GET()
-         .build();
-
-     HttpResponse<String> response = client.send(
-         request,
-         HttpResponse.BodyHandlers.ofString()
-     );
-
-     if (response.statusCode() != 200) {
-
-         throw new Exception(
-             "Erro ao carregar golpe: " + nome
-         );
-     }
-
-     JsonObject dados = JsonParser
-         .parseString(response.body())
-         .getAsJsonObject();
+     JsonObject dados = consultarJSON("https://pokeapi.co/api/v2/move/"
+             + nome.toLowerCase(Locale.ROOT) + "/");
 
      int id = dados.get("id").getAsInt();
 
@@ -549,73 +478,44 @@ public static List<Pokemon> carregarEquipeChefe(
 
 
 //========================================
-//CONSULTAR JSON COM NOVAS TENTATIVAS
+// CONSULTAS À POKÉAPI
 //========================================
 
-private static JsonObject consultarJSON(String url)
-     throws Exception {
+    private static byte[] baixar(String url) throws IOException, InterruptedException {
+        HttpRequest pedido = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(12)).build();
+        HttpResponse<byte[]> resposta = client.send(pedido, HttpResponse.BodyHandlers.ofByteArray());
+        if (resposta.statusCode() != 200) {
+            throw new IOException("HTTP " + resposta.statusCode() + " ao consultar " + url);
+        }
+        return resposta.body();
+    }
 
- final int MAX_TENTATIVAS = 3;
+    private static JsonObject consultarJSON(String url) throws IOException, InterruptedException {
+        JsonObject dados = respostas.get(url);
+        if (dados == null) {
+            String json = new String(baixar(url), java.nio.charset.StandardCharsets.UTF_8);
+            dados = JsonParser.parseString(json).getAsJsonObject();
+            respostas.put(url, dados);
+        }
+        return dados;
+    }
 
- for (int tentativa = 1;
-      tentativa <= MAX_TENTATIVAS;
-      tentativa++) {
-
-     try {
-
-         HttpRequest request =
-             HttpRequest.newBuilder()
-                 .uri(URI.create(url))
-                 .timeout(Duration.ofSeconds(20))
-                 .GET()
-                 .build();
-
-         HttpResponse<String> response =
-             client.send(
-                 request,
-                 HttpResponse.BodyHandlers.ofString()
-             );
-
-         if (response.statusCode() != 200) {
-
-             throw new java.io.IOException(
-                 "Erro na API: "
-                 + response.statusCode()
-             );
-         }
-
-         return JsonParser
-             .parseString(response.body())
-             .getAsJsonObject();
-
-     } catch (java.io.IOException e) {
-
-         System.err.println(
-             "Falha na consulta. Tentativa "
-             + tentativa + "/" + MAX_TENTATIVAS
-         );
-
-         if (tentativa == MAX_TENTATIVAS) {
-
-             throw e;
-         }
-
-         Thread.sleep(1000);
-
-     } catch (InterruptedException e) {
-
-         Thread.currentThread().interrupt();
-
-         throw e;
-     }
- }
-
- throw new Exception(
-     "Nao foi possivel consultar a API."
- );
-}
-
-
+    private static BufferedImage buscarSprite(JsonElement endereco) throws InterruptedException {
+        if (endereco == null || endereco.isJsonNull()) return null;
+        String url = endereco.getAsString();
+        BufferedImage imagem = sprites.get(url);
+        if (imagem == null) {
+            try {
+                imagem = ImageIO.read(new ByteArrayInputStream(baixar(url)));
+                if (imagem != null) sprites.put(url, imagem);
+            } catch (IOException e) {
+                // A falha de uma imagem opcional não impede o carregamento da equipe.
+                System.err.println("Sprite indisponível: " + e.getMessage());
+            }
+        }
+        return imagem;
+    }
 
 //========================================
 //CARREGAR DADOS DE EVOLUÇÃO
@@ -823,7 +723,7 @@ private static boolean buscarEvolucaoNaCadeia(
 //CARREGAR LISTA DE ESPÉCIES
 //========================================
 
-private static void carregarListaEspecies()
+private static synchronized void carregarListaEspecies()
      throws Exception {
 
  if (!especies.isEmpty()) {
@@ -863,27 +763,6 @@ private static void carregarListaEspecies()
      "Especies disponiveis: " + especies.size()
  );
 }
-
-//========================================
-//CONSULTAR DADOS COM CACHE
-//========================================
-
-private static JsonObject consultarSelvagem(String url)
-     throws Exception {
-
- JsonObject dados = cacheSelvagens.get(url);
-
- if (dados == null) {
-
-     dados = consultarJSON(url);
-
-     cacheSelvagens.put(url, dados);
- }
-
- return dados;
-}
-
-
 
 //========================================
 //CLASSIFICAR RARIDADE DO POKÉMON
@@ -942,7 +821,7 @@ private static RaridadePokemon classificarRaridade(
 public static void carregarGolpesSelvagens(
      Pokemon pokemon) throws Exception {
 
- JsonObject dados = consultarSelvagem(
+ JsonObject dados = consultarJSON(
      API_URL + pokemon.nome + "/"
  );
 
@@ -1076,7 +955,7 @@ public static Pokemon carregarPokemonSelvagem(
      }
 
      JsonObject especie =
-         consultarSelvagem(urlEspecie);
+         consultarJSON(urlEspecie);
 
      boolean lendario =
          especie.get("is_legendary").getAsBoolean()
@@ -1118,7 +997,7 @@ public static Pokemon carregarPokemonSelvagem(
      }
 
      JsonObject dadosPokemon =
-         consultarSelvagem(urlPokemon);
+         consultarJSON(urlPokemon);
 
      // VERIFICAR RARIDADE
 
@@ -1145,13 +1024,7 @@ public static Pokemon carregarPokemonSelvagem(
 
      // CARREGAR POKÉMON
 
-     String nome = dadosPokemon
-         .get("name")
-         .getAsString();
-
-     Pokemon pokemon = buscarPokemon(nome);
-     
-  // Definir raridade do Pokémon selvagem
+     Pokemon pokemon = criarPokemon(dadosPokemon);
 
      pokemon.definirRaridade(raridade);
 
