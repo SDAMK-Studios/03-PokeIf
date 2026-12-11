@@ -86,7 +86,7 @@ public class GerenciadorChefes {
 		
 		    // Após a vitória
 		    "Parabéns, Felipe! Você me derrotou!\n"
-		    + "A senha da catraca é: 22512067.\n"
+            + Campanha.LEMBRETE_CATRACA + "\n"
 		    + "Recuperei o HP e o PP do seu Pokémon.\n"
 		    + "Agora procure Godtheus após as catracas!",
 		

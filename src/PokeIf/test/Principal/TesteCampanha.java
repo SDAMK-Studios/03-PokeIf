@@ -16,6 +16,7 @@ public final class TesteCampanha {
         if (!TesteCampanha.class.desiredAssertionStatus()) {
             throw new IllegalStateException("Execute com -ea para habilitar os testes.");
         }
+        verificarCatraca();
         verificarChefes();
         verificarEquipe();
         verificarInventario();
@@ -27,6 +28,25 @@ public final class TesteCampanha {
         Pokemon pokemon = new Pokemon(1, nome, "normal", 50, 50, 50, 50);
         pokemon.definirNivel(nivel);
         return pokemon;
+    }
+
+    private static void verificarCatraca() {
+        Campanha campanha = new Campanha();
+        Catraca catraca = new Catraca(2);
+        Chefe igor = campanha.getGerenciadorChefes().getProximoChefe();
+        assert !campanha.isCatracaLiberada();
+        assert !igor.dialogoInicial.contains(Campanha.SENHA_CATRACA);
+        campanha.registrarVitoria(igor);
+        assert campanha.isCatracaLiberada();
+        assert igor.dialogoVitoria.lines().anyMatch(Campanha.LEMBRETE_CATRACA::equals);
+        assert catraca.validarSenha(Campanha.SENHA_CATRACA);
+        catraca.bloquearEntrada();
+        assert !catraca.isEntradaLiberada();
+        assert catraca.validarSenha(" 2251 2067. ");
+        for (String invalida : new String[] {null, "", "2251206", "22512068", "225120670", "2251O067"}) {
+            assert !catraca.validarSenha(invalida);
+            assert !catraca.isEntradaLiberada();
+        }
     }
 
     private static void verificarChefes() {

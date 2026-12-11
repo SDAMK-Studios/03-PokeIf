@@ -3,6 +3,9 @@ package Pokemon;
 
 public class Campanha {
 
+    public static final String SENHA_CATRACA = "22512067";
+    public static final String LEMBRETE_CATRACA = "Senha da catraca: " + SENHA_CATRACA;
+
     private final GerenciadorChefes gerenciadorChefes;
 
     private boolean catracaLiberada = false;

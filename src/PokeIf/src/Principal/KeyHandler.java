@@ -345,6 +345,10 @@ public class KeyHandler implements KeyListener {
         // ====================================
 
         if (pj.dialogo.ativo) {
+            if (code == KeyEvent.VK_ESCAPE) {
+                pj.cancelarTreino();
+                return;
+            }
 
             if (code == KeyEvent.VK_E && !eHeld) {
 

@@ -1,13 +1,12 @@
 
 package Principal;
 
+import java.awt.Component;
 import java.awt.Rectangle;
 import javax.swing.JOptionPane;
-import javax.swing.JPasswordField;
-public class Catraca {
+import Pokemon.Campanha;
 
-    // Senha fictícia de acesso
-    private static final String SENHA = "22512067";
+public class Catraca {
 
     // Controle da autorização de entrada
     private boolean entradaLiberada = false;
@@ -50,7 +49,10 @@ public class Catraca {
     // Valida a senha digitada
     public boolean validarSenha(String senhaDigitada) {
 
-        entradaLiberada = SENHA.equals(senhaDigitada);
+        // Permitir espaços de agrupamento e o ponto da antiga fala de Igor.
+        String codigo = senhaDigitada == null ? ""
+                : senhaDigitada.strip().replace(" ", "").replaceFirst("\\.$", "");
+        entradaLiberada = Campanha.SENHA_CATRACA.equals(codigo);
 
         return entradaLiberada;
     }
@@ -64,45 +66,24 @@ public class Catraca {
     // Bloqueia novamente a entrada
     public void bloquearEntrada() {
 
-        entradaLiberada = false;        
+        entradaLiberada = false;
     }
-    
 
-public void solicitarSenha() {
-
-    JPasswordField campoSenha = new JPasswordField();
-
-    int opcao = JOptionPane.showConfirmDialog(
-        null,
-        campoSenha,
-        "Digite a senha da catraca",
-        JOptionPane.OK_CANCEL_OPTION,
-        JOptionPane.QUESTION_MESSAGE
-    );
-
-    if (opcao == JOptionPane.OK_OPTION) {
-
-        String senhaDigitada = new String(
-            campoSenha.getPassword()
-        );
-
-        if (validarSenha(senhaDigitada)) {
-
-            JOptionPane.showMessageDialog(
-                null,
-                "Acesso liberado!"
-            );
-
-        } else {
-
-            JOptionPane.showMessageDialog(
-                null,
-                "Senha incorreta!",
-                "Acesso negado",
-                JOptionPane.ERROR_MESSAGE
-            );
+    public void solicitarSenha(Component painel) {
+        String aviso = "Digite os oito números da senha de Igor Pain.";
+        String tentativa = "";
+        while (!entradaLiberada) {
+            // O código é uma pista do jogo. Deixe os dígitos visíveis para conferência.
+            tentativa = (String) JOptionPane.showInputDialog(
+                    painel, aviso, "Catraca", JOptionPane.QUESTION_MESSAGE,
+                    null, null, tentativa);
+            if (tentativa == null) return;
+            if (validarSenha(tentativa)) {
+                JOptionPane.showMessageDialog(painel, "Acesso liberado!");
+                return;
+            }
+            aviso = "Senha incorreta. Confira os oito números e tente novamente.\n"
+                    + "Se esqueceu a senha, cancele e fale com o Tio da recepção.";
         }
     }
-}
-
 }

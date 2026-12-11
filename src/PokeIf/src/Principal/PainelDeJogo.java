@@ -617,7 +617,7 @@ public class PainelDeJogo extends JPanel {
 
                     // Solicita a senha
 
-                    catraca.solicitarSenha();
+                    catraca.solicitarSenha(this);
                 }
 
                 limparComandos();
@@ -659,6 +659,9 @@ public class PainelDeJogo extends JPanel {
              // =================================
 
              if (npc == tioRecepcao) {
+                 if (campanha.isCatracaLiberada()) {
+                     mensagem += "\n" + Campanha.LEMBRETE_CATRACA;
+                 }
 
                  // Repor estoque até cinco Pokébolas
 
@@ -1109,6 +1112,14 @@ public class PainelDeJogo extends JPanel {
     // 18. INTERAÇÃO COM OS CHEFES
     // ========================================
 
+    void cancelarTreino() {
+        if (chefePendente != null && chefePendente.ordem == 1 && chefePendente.foiDerrotado()) {
+            chefePendente = null;
+            dialogo.fechar();
+            limparComandos();
+        }
+    }
+
     private void interagirComChefe(NPCChefe npc) {
 
         Chefe chefe = npc.chefe;
@@ -1149,10 +1160,9 @@ public class PainelDeJogo extends JPanel {
 
              dialogo.abrir(
                  chefe.nome,
-                 "Voltou para treinar, Felipe?\n"
-                 + "Posso recuperar seu Pokemon "
-                 + "e ajuda-lo a ficar mais forte.\n"
-                 + "Pressione E para iniciar o treinamento!"
+                 Campanha.LEMBRETE_CATRACA + "\n"
+                 + "Quer recuperar sua equipe e treinar, Felipe?\n"
+                 + "E para treinar ou Esc para voltar ao mapa."
              );
 
          // ====================================
