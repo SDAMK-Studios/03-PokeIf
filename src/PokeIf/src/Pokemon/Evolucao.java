@@ -43,8 +43,14 @@ public class Evolucao {
         // 2.1 - BUSCAR EVOLUÇÃO NA POKEAPI
         // ====================================
 
-        Pokemon evoluido =
-            PokemonAPI.buscarPokemon(proximaForma);
+        return aplicar(pokemon, PokemonAPI.buscarPokemon(proximaForma));
+    }
+
+    // A tela só chama este método após receber todos os dados da nova forma.
+    static boolean aplicar(Pokemon pokemon, Pokemon evoluido) {
+        if (evoluido == null || !evoluido.nome.equals(verificarEvolucao(pokemon))) {
+            return false;
+        }
 
         // Impedir evolução para a mesma espécie
 

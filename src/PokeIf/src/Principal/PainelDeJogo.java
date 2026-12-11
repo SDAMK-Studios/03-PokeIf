@@ -15,7 +15,9 @@ import javax.swing.JPanel;
 import java.util.Queue;
 import java.util.ArrayDeque;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
+import javax.swing.Timer;
 
 // ============================================
 // IMPORTAÇÕES DAS ENTIDADES
@@ -57,7 +59,7 @@ import Pokemon.Chefe;
 
 import tile.TileManager;
 
-public class PainelDeJogo extends JPanel implements Runnable {
+public class PainelDeJogo extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
@@ -91,9 +93,9 @@ public class PainelDeJogo extends JPanel implements Runnable {
     // 3. CONFIGURAÇÕES DE FPS
     // ========================================
 
-    int FPS = 60;
-
-    Thread gameThread;
+    private static final long PASSO_NS = 1_000_000_000L / 60;
+    private final Timer relogio = new Timer(8, e -> atualizarQuadro());
+    private long ultimoPasso;
 
     // ========================================
     // 4. SISTEMAS PRINCIPAIS
@@ -147,12 +149,12 @@ public class PainelDeJogo extends JPanel implements Runnable {
 	 public final GerenciadorEncontros gerenciadorEncontros =
 	     new GerenciadorEncontros(tileM.mapScale);
 	
-	 private volatile CompletableFuture<Pokemon>
-	     carregamentoSelvagem = null;
-	
-	 private boolean batalhaSelvagem = false;
-	    
- // Fila de Pokémon aguardando evolução
+    private CompletableFuture<Runnable> carregamento;
+    private String tituloCarregamento;
+    private boolean batalhaSelvagem;
+    private Golpe golpeEspecial;
+
+    // Fila de Pokémon aguardando evolução
 
     private final Queue<Pokemon> filaEvolucoes =
         new ArrayDeque<>();
@@ -241,92 +243,55 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // Carrega as colisões iniciais
         cChecker.loadMap001Collisions();
 
-        // Inicializa a seleção de Pokémon
-
-        try {
-
-            selecaoPokemon =
-                new SelecaoPokemon(equipePokemon);
-
-        } catch (Exception e) {
-
-            System.err.println(
-                "Erro ao carregar os Pokémon iniciais."
-            );
-
-            e.printStackTrace();
-        }
-
-        // Carrega os quatro chefes
         carregarChefes();
+        carregarIniciais();
     }
 
-    // ========================================
-    // 12. INICIALIZAÇÃO DA THREAD
-    // ========================================
-
-    public void startGameThread() {
-
-        gameThread = new Thread(this);
-
-        gameThread.start();
+    // Atualização, desenho e teclado compartilham a fila de eventos do Swing.
+    public void iniciar() {
+        ultimoPasso = System.nanoTime();
+        relogio.start();
     }
 
-    // ========================================
-    // 13. LOOP PRINCIPAL DO JOGO
-    // ========================================
+    private void atualizarQuadro() {
+        long agora = System.nanoTime();
+        long passos = (agora - ultimoPasso) / PASSO_NS;
+        if (passos == 0) return;
 
-    @Override
-    public void run() {
-
-        double drawInterval = 1000000000.0 / FPS;
-
-        double delta = 0;
-
-        long lastTime = System.nanoTime();
-        long currentTime;
-
-        long timer = 0;
-
-        int drawCount = 0;
-
-        while (gameThread != null) {
-
-            currentTime = System.nanoTime();
-
-            delta +=
-                (currentTime - lastTime) / drawInterval;
-
-            timer += currentTime - lastTime;
-
-            lastTime = currentTime;
-
-            // Atualiza e redesenha o jogo
-
-            if (delta >= 1) {
-
-                update();
-
-                repaint();
-
-                delta--;
-
-                drawCount++;
-            }
-
-            // Exibe FPS no console
-
-            if (timer >= 1000000000) {
-
-                System.out.println(
-                    "FPS: " + drawCount
-                );
-
-                drawCount = 0;
-
-                timer = 0;
-            }
+        // Descartar o atraso de pausas longas, mantendo a fração do próximo passo.
+        ultimoPasso += passos * PASSO_NS;
+        for (int i = 0; i < Math.min(2, passos); i++) {
+            update();
         }
+        repaint();
+    }
+
+    public boolean estaCarregando() {
+        return carregamento != null;
+    }
+
+    // Só a consulta roda em segundo plano. O resultado é aplicado no próximo update.
+    private <T> void carregar(String titulo, Callable<T> consulta,
+                              Consumer<T> sucesso, Runnable falha) {
+        limparComandos();
+        tituloCarregamento = titulo;
+        carregamento = CompletableFuture.supplyAsync(() -> {
+            try {
+                T dados = consulta.call();
+                return () -> sucesso.accept(dados);
+            } catch (Exception e) {
+                if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+                System.err.println(titulo + " - " + e.getMessage());
+                return falha;
+            }
+        });
+    }
+
+    void carregarIniciais() {
+        if (estaCarregando() || selecaoPokemon != null) return;
+        EquipePokemon equipe = equipePokemon;
+        carregar("Escolha inicial", () -> new SelecaoPokemon(equipe),
+                selecao -> selecaoPokemon = selecao, () -> selecaoPokemon = null);
     }
 
     // ========================================
@@ -356,19 +321,18 @@ public class PainelDeJogo extends JPanel implements Runnable {
         
 
 	     // ========================================
-	     // 14.0.1 - CARREGAMENTO SELVAGEM
-	     // ========================================
-	
-	     if (carregamentoSelvagem != null) {
-	
-	         atualizarCarregamentoSelvagem();
-	
-	         return;
-	     }
-	
+        // Aplicar uma única vez, sem esperar a rede na interface.
+        if (estaCarregando()) {
+            if (carregamento.isDone()) {
+                Runnable concluir = carregamento.join();
+                carregamento = null;
+                limparComandos();
+                concluir.run();
+            }
+            return;
+        }
 
-
-	     // ====================================
+        // ====================================
 	     // 14.1 - SISTEMA DE EVOLUÇÃO UNIVERSAL
 	     // ====================================
 	
@@ -791,10 +755,10 @@ public class PainelDeJogo extends JPanel implements Runnable {
         
 
      // ========================================
-     // TELA DE CARREGAMENTO SELVAGEM
+     // TELA DE CARREGAMENTO
      // ========================================
 
-     if (carregamentoSelvagem != null) {
+     if (estaCarregando()) {
 
          g2.setColor(new Color(30, 16, 48));
 
@@ -809,7 +773,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
              g2.getFont().deriveFont(30f)
          );
 
-         String titulo = "ENCONTRO SELVAGEM!";
+         String titulo = tituloCarregamento;
 
          int larguraTitulo =
              g2.getFontMetrics().stringWidth(titulo);
@@ -827,7 +791,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
          );
 
          String mensagem =
-             "Carregando Pokemon...";
+             "Carregando dados da PokéAPI...";
 
          int larguraMensagem =
              g2.getFontMetrics().stringWidth(mensagem);
@@ -903,11 +867,9 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
             g2.setColor(Color.WHITE);
 
-            g2.drawString(
-                "Erro ao carregar Pokémon. Verifique a conexão.",
-                50,
-                100
-            );
+            g2.setFont(g2.getFont().deriveFont(18f));
+            g2.drawString("Não foi possível carregar os Pokémon iniciais.", 185, 265);
+            g2.drawString("Verifique a conexão e pressione ENTER para tentar de novo.", 137, 305);
 
         // ====================================
         // 15.4 - SELEÇÃO DO POKÉMON
@@ -1412,177 +1374,41 @@ private void processarEscolhaWilson(int escolha) {
              return;
          }
 
-         jogador =
-             equipePokemon.getPokemonAtivo();
      }
 
-     try {
+     Pokemon inicial = equipePokemon.getPokemonPrincipal();
+     if (!treinamento && chefe.ordem == 1) {
+         campanha.getGerenciadorChefes().configurarIgorAdaptavel(inicial);
+     }
 
-         // =================================
-         // 19.3 - TREINAMENTO COM IGOR PAIN
-         // =================================
-
+     int nivel = jogador.nivel;
+     String especial = chefe.ordem == 2 ? nomeGolpeEspecial(inicial) : null;
+     carregar(treinamento ? "Treino com Igor Pain" : "Desafio de " + chefe.nome, () -> {
          if (treinamento) {
-
-             // Carregar somente um adversário
-
-             Pokemon adversario =
-                 PokemonAPI.carregarPokemonChefe(chefe);
-
-             // Acompanhar nível do jogador
-
-             adversario.definirNivel(
-                 jogador.nivel
-             );
-
-             // Recuperar equipe antes da batalha
-
-             equipePokemon.recuperarEquipe();
-
-             jogador =
-                 equipePokemon.getPokemonAtivo();
-
-             // Iniciar treinamento individual
-
-             telaBatalha.iniciar(
-                 equipePokemon,
-                 adversario
-             );
-
-             // Multiplicador especial de XP
-
-             telaBatalha.batalha
-                 .definirMultiplicadorExperiencia(100);
-
-             System.out.println("====================");
-             System.out.println("TREINAMENTO COM IGOR PAIN");
-             System.out.println("====================");
-
-             System.out.println(
-                 "Nivel adversario: "
-                 + adversario.nivel
-             );
-
-             System.out.println(
-                 "Bonus de XP ativado!"
-             );
-
-         // =================================
-         // 19.4 - BATALHA OFICIAL
-         // =================================
-
-		
-		} else {
-		
-		    // =================================
-		    // CONFIGURAR IGOR PAIN ADAPTÁVEL
-		    // =================================
-		
-		    if (chefe.ordem == 1) {
-		
-		        campanha.getGerenciadorChefes()
-		            .configurarIgorAdaptavel(
-		                equipePokemon.getPokemonPrincipal()
-		            );
-		    }
-		
-		    // Carregar equipe completa do chefe
-		
-		    List<Pokemon> adversarios =
-		        PokemonAPI.carregarEquipeChefe(chefe);
-		;
-
-             // Verificar carregamento
-
-             if (adversarios.isEmpty()) {
-
-                 throw new Exception(
-                     "Equipe adversaria vazia!"
-                 );
-             }
-
-             // Iniciar batalha entre equipes
-
-             telaBatalha.iniciar(
-                 equipePokemon,
-                 adversarios
-             );
-
-             // Configurar recompensa especial
-
-             telaBatalha.batalha
-                 .definirNivelRecompensa(
-                     chefe.nivelRecompensa
-                 );
-
-             System.out.println("====================");
-             System.out.println("BATALHA OFICIAL");
-             System.out.println("====================");
-
-             System.out.println(
-                 "Chefe: " + chefe.nome
-             );
-
-             System.out.println(
-                 "Equipe de Felipe: "
-                 + equipePokemon.getQuantidade()
-             );
-
-             System.out.println(
-                 "Equipe adversaria: "
-                 + adversarios.size()
-             );
-
-             for (Pokemon adversario : adversarios) {
-
-                 System.out.println(
-                     adversario.nome
-                     + " | Nv. "
-                     + adversario.nivel
-                 );
-             }
-
-             System.out.println(
-                 "Nivel recompensa: "
-                 + chefe.nivelRecompensa
-             );
+             Pokemon adversario = PokemonAPI.carregarPokemonChefe(chefe);
+             adversario.definirNivel(nivel);
+             return new DadosBatalha(List.of(adversario), null);
          }
-
-         // =================================
-         // 19.5 - FINALIZAR INICIALIZAÇÃO
-         // =================================
-
-      // Compartilhar inventário da campanha
-
-         telaBatalha.batalha.definirInventario(
-             inventario
-         );
-         
+         // Preparar inclusive a recompensa antes de avançar a campanha.
+         return new DadosBatalha(PokemonAPI.carregarEquipeChefe(chefe),
+                 especial == null ? null : PokemonAPI.buscarGolpe(especial));
+     }, dados -> {
+         if (treinamento) {
+             equipePokemon.recuperarEquipe();
+             telaBatalha.iniciar(equipePokemon, dados.adversarios().get(0));
+             telaBatalha.batalha.definirMultiplicadorExperiencia(100);
+         } else {
+             telaBatalha.iniciar(equipePokemon, dados.adversarios());
+             telaBatalha.batalha.definirNivelRecompensa(chefe.nivelRecompensa);
+         }
+         golpeEspecial = dados.especial();
+         telaBatalha.batalha.definirInventario(inventario);
          chefeEmBatalha = chefe;
-
-         limparComandos();
-
-         System.out.println("====================");
-
-     } catch (Exception e) {
-
-         chefeEmBatalha = null;
-
-         System.err.println(
-             "Erro ao iniciar batalha contra "
-             + chefe.nome
-         );
-
-         e.printStackTrace();
-
-         dialogo.abrir(
-             chefe.nome,
-             "Nao foi possivel iniciar a batalha.\n"
-             + "Verifique a conexao e tente novamente."
-         );
-     }
+     }, () -> dialogo.abrir(chefe.nome,
+             "Não foi possível iniciar a batalha.\nVerifique a conexão e fale comigo novamente."));
  }
 
+ private record DadosBatalha(List<Pokemon> adversarios, Golpe especial) {}
 
 //========================================
 //20. PROCESSAR RESULTADO CONTRA CHEFE
@@ -1598,6 +1424,8 @@ private void processarResultadoChefe() {
   }
 
   Chefe chefe = chefeEmBatalha;
+  Golpe premio = golpeEspecial;
+  golpeEspecial = null;
 
   Pokemon jogador =
       telaBatalha.batalha.jogador;
@@ -1692,9 +1520,7 @@ private void processarResultadoChefe() {
 
           if (chefe.ordem == 2) {
 
-              mensagemVitoria += aprenderGolpeEspecial(
-                  equipePokemon.getPokemonPrincipal()
-              );
+              mensagemVitoria += aprenderGolpeEspecial(equipePokemon.getPokemonPrincipal(), premio);
           }
 
           // Exibir diálogo de vitória
@@ -1829,7 +1655,8 @@ private void processarResultadoChefe() {
 
         batalhaSelvagem = false;
 
-        carregamentoSelvagem = null;
+        carregamento = null;
+        golpeEspecial = null;
 
         // ====================================
         // 22.3 - REINICIAR EQUIPE POKÉMON
@@ -1867,8 +1694,11 @@ private void processarResultadoChefe() {
         player.setDefaultValues();
 
         player.collisionOn = false;
+        player.spriteCounter = 0;
+        player.spriteNum = 1;
 
         catraca.bloquearEntrada();
+        transicao = new TransicaoMapa(this);
 
         // ====================================
         // 22.6 - REINICIAR NPCs
@@ -1888,25 +1718,7 @@ private void processarResultadoChefe() {
         // ====================================
 
         selecaoPokemon = null;
-
-        try {
-
-            selecaoPokemon =
-                new SelecaoPokemon(equipePokemon);
-
-        } catch (Exception e) {
-
-            System.err.println(
-                "Erro ao reiniciar seleção de Pokémon."
-            );
-
-            e.printStackTrace();
-
-            // Mantém a tela de Game Over aberta
-            // para permitir uma nova tentativa
-
-            return;
-        }
+        carregarIniciais();
 
         // ====================================
         // 22.8 - FINALIZAR REINÍCIO
@@ -1920,9 +1732,7 @@ private void processarResultadoChefe() {
 
         requestFocusInWindow();
 
-        System.out.println(
-            "Campanha reiniciada com sucesso!"
-        );
+
     }
 
     // ========================================
@@ -1949,134 +1759,22 @@ private void processarResultadoChefe() {
  // V7.4.0 - RECOMPENSA DE GODTHEUS
  // ========================================
 
- private String aprenderGolpeEspecial(Pokemon jogador) {
-
-     if (jogador == null) {
-
-         return "";
-     }
-
-     String novoGolpe;
-
-     // ====================================
-     // 24.1 - IDENTIFICAR POKÉMON
-     // ====================================
-
-     switch (jogador.nome.toLowerCase()) {
-
-         case "bulbasaur":
-         case "ivysaur":
-         case "venusaur":
-
-             novoGolpe = "razor-leaf";
-
-             break;
-
-         case "charmander":
-         case "charmeleon":
-         case "charizard":
-
-             novoGolpe = "flamethrower";
-
-             break;
-
-         case "squirtle":
-         case "wartortle":
-         case "blastoise":
-
-             novoGolpe = "water-pulse";
-
-             break;
-
-         default:
-
-             return "";
-     }
-
-     // ====================================
-     // 24.2 - CARREGAR NOVO GOLPE
-     // ====================================
-
-     try {
-
-         // Verifica se existe o terceiro golpe
-
-         if (jogador.getGolpes().size() < 3) {
-
-             return "\nNão foi possível substituir o golpe.";
-         }
-
-         Golpe golpeAntigo =
-             jogador.getGolpes().get(2);
-
-         // Evita aprender novamente o mesmo golpe
-
-         if (golpeAntigo.nome.equalsIgnoreCase(novoGolpe)) {
-
-             return "";
-         }
-
-         // Busca o novo golpe pela PokéAPI
-
-         Golpe golpe =
-             PokemonAPI.buscarGolpe(novoGolpe);
-
-         if (golpe == null) {
-
-             return "\nNão foi possível carregar o novo golpe.";
-         }
-
-         // Substitui o terceiro golpe
-         // Índice 2, pois a lista começa em 0
-
-         jogador.substituirGolpe(2, golpe);
-
-         // Confirma se a substituição aconteceu
-
-         if (!jogador.getGolpes().get(2).nome
-                 .equalsIgnoreCase(novoGolpe)) {
-
-             return "\nNão foi possível aprender o novo golpe.";
-         }
-
-         // =================================
-         // 24.3 - REGISTRAR APRENDIZADO
-         // =================================
-
-         System.out.println("====================");
-         System.out.println("NOVO GOLPE APRENDIDO");
-         System.out.println("====================");
-
-         System.out.println(
-             "Pokemon: " + jogador.nome
-         );
-
-         System.out.println(
-             "Golpe antigo: " + golpeAntigo.nome
-         );
-
-         System.out.println(
-             "Novo golpe: " + golpe.nome
-         );
-
-         System.out.println("====================");
-
-         return "\n" + jogador.nome
-             + " esqueceu " + golpeAntigo.nome
-             + " e aprendeu " + golpe.nome + "!";
-
-     } catch (Exception e) {
-
-         System.err.println(
-             "Erro ao carregar novo golpe."
-         );
-
-         e.printStackTrace();
-
-         return "\nNão foi possível carregar o novo golpe.";
-     }
+ private String nomeGolpeEspecial(Pokemon jogador) {
+     return switch (jogador.nome) {
+         case "bulbasaur", "ivysaur", "venusaur" -> "razor-leaf";
+         case "charmander", "charmeleon", "charizard" -> "flamethrower";
+         case "squirtle", "wartortle", "blastoise" -> "water-pulse";
+         default -> null;
+     };
  }
- 
+
+ private String aprenderGolpeEspecial(Pokemon jogador, Golpe golpe) {
+     if (golpe == null || jogador.getGolpes().size() < 3) return "";
+     Golpe anterior = jogador.getGolpes().get(2);
+     if (!jogador.substituirGolpe(2, golpe)) return "";
+     return "\n" + jogador.nome + " esqueceu " + anterior.nome
+             + " e aprendeu " + golpe.nome + "!";
+ }
 
 //========================================
 //25. SISTEMA DE EVOLUÇÃO UNIVERSAL
@@ -2186,7 +1884,7 @@ private boolean verificarEncontroSelvagem(
      telaGameOver.ativo ||
      dialogo.ativo ||
      menuPokemon.ativo ||
-     carregamentoSelvagem != null) {
+     estaCarregando()) {
 
      return false;
  }
@@ -2259,121 +1957,18 @@ private boolean iniciarCarregamentoSelvagem() {
      }
  }
 
- // Limpar comandos do teclado
-
- limparComandos();
-
- System.out.println("====================");
- System.out.println("CARREGANDO ENCONTRO SELVAGEM");
- System.out.println("====================");
-
- // Carregar em uma thread separada
-
- carregamentoSelvagem =
-     CompletableFuture.supplyAsync(() -> {
-
-         try {
-
-             return gerenciadorEncontros
-                 .gerarPokemonSelvagem();
-
-         } catch (Exception e) {
-
-             throw new CompletionException(e);
-         }
-     });
-
- return true;
-}
-
-
-//========================================
-//26.3 - FINALIZAR CARREGAMENTO SELVAGEM
-//========================================
-
-private void atualizarCarregamentoSelvagem() {
-
- limparComandos();
-
- if (!carregamentoSelvagem.isDone()) {
-
-     return;
- }
-
- try {
-
-     Pokemon adversario =
-         carregamentoSelvagem.join();
-
-     if (adversario == null) {
-
-         throw new Exception(
-             "Pokemon selvagem invalido!"
-         );
-     }
-
-     // Não pertence à campanha
-
+ carregar("Encontro selvagem", gerenciadorEncontros::gerarPokemonSelvagem, adversario -> {
      chefeEmBatalha = null;
      chefePendente = null;
-
-     menuPokemon.ativo = false;
-
-     // Iniciar batalha
-
-     telaBatalha.iniciarSelvagem(
-    		    equipePokemon,
-    		    adversario,
-    		    inventario
-    		);
-
+     telaBatalha.iniciarSelvagem(equipePokemon, adversario, inventario);
      batalhaSelvagem = true;
-
-     System.out.println("====================");
-     System.out.println("BATALHA SELVAGEM INICIADA");
-
-     System.out.println(
-         "Adversario: " + adversario.nome
-     );
-
-     System.out.println(
-         "Nivel: " + adversario.nivel
-     );
-
-     System.out.println("====================");
-
- } catch (Exception e) {
-
-     batalhaSelvagem = false;
-
+ }, () -> {
      gerenciadorEncontros.protegerAposBatalha();
-
-     System.err.println(
-         "Erro ao carregar Pokemon selvagem!"
-     );
-
-     e.printStackTrace();
-
-     dialogo.abrir(
-         "Encontro selvagem",
-         "Nao foi possivel carregar o Pokemon.\n"
-         + "Verifique sua conexao."
-     );
-
- } finally {
-
-     carregamentoSelvagem = null;
-
-     limparComandos();
- }
+     dialogo.abrir("Encontro selvagem",
+             "Não foi possível carregar o Pokémon.\nVerifique a conexão.");
+ });
+ return true;
 }
-
-
-//========================================
-//26.4 - PROCESSAR RESULTADO SELVAGEM
-//========================================
-
-
 
 //========================================
 //26.4 - PROCESSAR RESULTADO SELVAGEM
@@ -2498,15 +2093,6 @@ private void processarResultadoSelvagem(
 //========================================
 
 //========================================
-//27.1 - VERIFICAR CARREGAMENTO SELVAGEM
-//========================================
-
-public boolean estaCarregandoSelvagem() {
-
- return carregamentoSelvagem != null;
-}
-
-//========================================
 //27.2 - VERIFICAR SE PODE ABRIR MOCHILA
 //========================================
 
@@ -2523,7 +2109,7 @@ public boolean podeAbrirMochila() {
      && !menuPokemon.ativo
      && selecaoPokemon != null
      && !selecaoPokemon.ativo
-     && !estaCarregandoSelvagem();
+     && !estaCarregando();
 }
 
 //========================================

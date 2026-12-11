@@ -79,9 +79,9 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-     // Bloquear comandos durante carregamento selvagem
+        // Aguardar os dados antes de aceitar comandos.
 
-        if (pj.estaCarregandoSelvagem()) {
+        if (pj.estaCarregando()) {
 
             return;
         }
@@ -123,6 +123,10 @@ public class KeyHandler implements KeyListener {
         // ====================================
 
         if (pj.selecaoPokemon == null) {
+            if (code == KeyEvent.VK_ENTER) {
+                enterHeld = true;
+                pj.carregarIniciais();
+            }
 
             return;
         }

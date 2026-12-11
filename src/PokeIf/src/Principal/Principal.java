@@ -1,24 +1,21 @@
 package Principal;
 
 import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 public class Principal {
-
-	public static void main(String[] args) {
-		JFrame window = new JFrame();
-		window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		window.setResizable(false);
-		window.setTitle("PokeIF");
-		
-		PainelDeJogo painelDeJogo = new PainelDeJogo();
-		window.add(painelDeJogo);
-		
-		window.pack(); //compactando o JPanel para que possamos vê-lo
-		
-		window.setLocationRelativeTo(null);
-		window.setVisible(true);
-		
-		painelDeJogo.startGameThread();
-	}
-
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            JFrame janela = new JFrame("PokéIF");
+            janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            janela.setResizable(false);
+            PainelDeJogo jogo = new PainelDeJogo();
+            janela.add(jogo);
+            janela.pack();
+            janela.setLocationRelativeTo(null);
+            janela.setVisible(true);
+            jogo.requestFocusInWindow();
+            jogo.iniciar();
+        });
+    }
 }

@@ -6,12 +6,14 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.util.concurrent.CompletableFuture;
 
 public class TelaEvolucao {
 
     public boolean ativo = false;
 
     private Pokemon pokemon;
+    private CompletableFuture<Pokemon> proximaForma;
 
     private String nomeAnterior;
 
@@ -93,9 +95,9 @@ public class TelaEvolucao {
 
             // EVOLUIR APÓS 3 SEGUNDOS
 
-            if (contador >= 180) {
-
-                evoluiu = pokemon.realizarEvolucao();
+            if (contador >= 180 && proximaForma.isDone()) {
+                evoluiu = Evolucao.aplicar(pokemon, proximaForma.join());
+                proximaForma = null;
 
                 fase = 2;
 
@@ -177,7 +179,7 @@ public class TelaEvolucao {
             desenharMensagem(
                 g2, largura, altura,
                 "Evoluindo...",
-                "Aguarde a transformação"
+                contador < 180 ? "Aguarde a transformação" : "Carregando dados da PokéAPI..."
             );
 
         } else if (fase == 2) {
@@ -201,7 +203,7 @@ public class TelaEvolucao {
 
                 desenharMensagem(
                     g2, largura, altura,
-                    "Não foi possível evoluir.",
+                    "Evolução pendente. Tente após outra vitória.",
                     "Pressione E para continuar"
                 );
             }
@@ -397,6 +399,16 @@ public class TelaEvolucao {
 
      if (fase == 0) {
 
+         String nome = pokemon.getProximaEvolucao();
+         proximaForma = CompletableFuture.supplyAsync(() -> {
+             try {
+                 return PokemonAPI.buscarPokemon(nome);
+             } catch (Exception e) {
+                 if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+                 System.err.println("Falha na evolução: " + e.getMessage());
+                 return null;
+             }
+         });
          fase = 1;
 
          contador = 0;
