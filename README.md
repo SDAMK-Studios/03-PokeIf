@@ -1,205 +1,81 @@
-# 🎮 PokeIF
+# PokéIF
 
-O **pokeIF** é um jogo retrô em perspectiva 2D que combina nostalgia com a rotina e o cotidiano dos estudantes do **IFCE Campus Maranguape**.
+Felipe chegou ao IFCE Campus Maranguape sem o fardamento e precisa chegar à aula. Escolha um Pokémon inicial, encontre Igor Pain perto dos arbustos e conquiste a senha da catraca. A campanha passa pela entrada, pela recepção, pelo corredor e pelo laboratório.
 
-A narrativa acompanha um estudante (o protagonista) que chega ao campus para assistir às suas aulas, mas é barrado na entrada por estar **sem o devido fardamento escolar**. Para conquistar o direito de entrar na escola, o jogador precisa encarar uma jornada dividida em **4 fases**, duelando contra 4 personagens diferentes — culminando em um confronto contra o grande **chefão final**.
+<p align="center">
+  <img src="docs/imagens/campus.png" width="48%" alt="Felipe na entrada do campus">
+  <img src="docs/imagens/batalha.png" width="48%" alt="Primeiro turno da batalha contra Igor Pain">
+</p>
 
-Inspirado em mecânicas clássicas e trazendo elementos visuais do *Pokémon GO* (presente inclusive na identidade visual e na logo), o **pokeIF** conta ainda com uma funcionalidade utilitária integrada: uma **agenda de contatos**.
+## Como jogar
 
-## 🎯 Objetivos
+Você começa com cinco Pokébolas e pode formar uma equipe de até três Pokémon. Caminhar pelos arbustos perto de Igor pode iniciar um encontro selvagem. Enfraqueça o adversário e use **Mochila** na batalha para tentar a captura. Só é possível capturar ou fugir em encontros selvagens. O Tio da recepção repõe o estoque até cinco Pokébolas e preserva qualquer quantidade acima desse limite.
 
-* **Acessibilidade:** Desenvolver um jogo interativo, leve, de baixo tamanho e 100% jogável de forma offline, garantindo compatibilidade com a maioria dos dispositivos.
-* **Aplicação Prática de POO:** Demonstrar a importância real dos conceitos da disciplina de Programação Orientada a Objetos na formação de desenvolvedores de software, especialmente voltada para a criação de games e sistemas de gestão.
-* **Representatividade Acadêmica:** Homenagear o ecossistema do IFCE Campus Maranguape de forma lúdica e descontraída.
+| Onde | Teclas | Ação |
+| --- | --- | --- |
+| Seleção inicial | A e D ou ← e → | Escolher o inicial |
+| Seleção inicial | E ou Enter | Confirmar |
+| Campus | W, A, S e D | Caminhar |
+| Campus | E | Conversar, usar a catraca ou avançar o diálogo |
+| Campus | P e depois G | Ver a equipe e alternar a lista de golpes. P fecha o menu |
+| Campus | M | Abrir ou fechar a mochila. Esc também fecha |
+| Escolhas de diálogo | W e S, depois E | Selecionar e confirmar uma resposta |
+| Batalha | W, A, S e D ou setas | Escolher uma ação ou um golpe |
+| Batalha | E ou Enter | Confirmar ou avançar a mensagem |
+| Batalha | T e Esc | T abre a troca de integrante. Esc volta quando a troca é opcional |
+| Evolução | E ou Enter | Iniciar a evolução e continuar |
+| Tela final | Enter | Reiniciar a campanha desde a escolha do inicial |
+| Qualquer tela do jogo | F11 | Alternar entre janela e tela cheia em 4:3 |
 
-## 🛠 Tecnologias Utilizadas
+## Progressão
 
-> ⚠️ *O projeto encontra-se atualmente em fase de **planejamento e desenvolvimento teórico**.*
+| Chefe | Local | Níveis dos adversários | Nível de recompensa | O que muda após a vitória |
+| --- | --- | --- | --- | --- |
+| Igor Pain | Entrada | 3 e 5 | 16 | Senha da catraca e treinos repetíveis |
+| Godtheus | Recepção | 12 e 14 | 25 | Golpe especial para o inicial, cura e acesso ao corredor |
+| Tho+ | Corredor | 22 e 24 | 36 | Liberação da passagem pelo corredor |
+| Oger | Corredor | 32 e 34 | 50 | Acesso ao laboratório e ao desafio opcional |
 
-* **Java / JavaFX:** Linguagem principal e biblioteca gráfica para construção do ambiente 2D e das interfaces.
-* **MySQL:** Banco de dados relacional planejado para persistência de dados (como informações do jogador e a agenda de contatos).
-* **Git & GitHub:** Controle de versão e organização em equipe.
+O primeiro adversário de Igor depende do inicial escolhido. Após cada vitória principal, a equipe recupera HP e PP. Os integrantes abaixo do nível de recompensa recebem a experiência que falta para alcançá-lo. As evoluções pendentes acontecem após a batalha.
 
-## 🚀 Como Executar o Projeto
+No laboratório, você decide se aceita o desafio de Wilson. Há três finais possíveis. A recompensa por vencer fica separada da equipe, mesmo quando os três espaços já estão ocupados. Feche a última fala com **E** para ver o resultado.
 
-De acordo com o planejamento de implantação do projeto:
+## Executar no Eclipse
 
-1. Baixe o pacote comprimido (`.zip`) do projeto ou realize o download da versão mais recente nas *Releases*.
-2. Extraia os arquivos na pasta de sua preferência no seu computador.
-3. Execute o arquivo do jogo.
-4. **Pronto para uso!** Não é necessária nenhuma conexão com a internet.
+Use um **JDK 21** e uma conexão com a internet para consultar a [PokéAPI](https://pokeapi.co/). O projeto usa Swing e AWT. O arquivo [Gson 2.13.2](src/PokeIf/lib/gson-2.13.2.jar) já acompanha o código.
 
-## 📸 Capturas de Tela e Mídias
+1. Baixe o repositório ou clone com `git clone https://github.com/SDAMK-Studios/03-PokeIf.git`.
+2. Abra o Eclipse em um workspace separado e escolha **File → Import → General → Existing Projects into Workspace**.
+3. Selecione a pasta [src/PokeIf](src/PokeIf). Ela contém o projeto Java, com `src`, `res` e `lib/gson-2.13.2.jar` no classpath.
+4. Execute [Principal.java](src/PokeIf/src/Principal/Principal.java) em **Run As → Java Application**.
 
- **Logo do Jogo:** Guardada no caminho `resources/images/logo_pokeif.png`
+## Executar pelo PowerShell
 
-## 📁 Estrutura do Diretório
+Na raiz do repositório, rode os comandos abaixo com o JDK no PATH.
 
-A organização do repositório segue uma estrutura padronizada para separar código-fonte, recursos visuais, documentação técnica e materiais de suporte:
+```powershell
+Set-Location src/PokeIf
+$fontes = Get-ChildItem -Path src -Filter *.java -Recurse | ForEach-Object { $_.FullName }
+$cp = "bin;res;lib/gson-2.13.2.jar"
+javac --release 21 -encoding UTF-8 -cp $cp -d bin @fontes
+java -cp $cp Principal.Principal
+```
 
-```text
-03-PokeIf
-├── database/
-│   ├── DER/
-│   ├── DL/
-│   ├── scripts/
-│   └── README.md
-│
-├── docs/
-│   ├── diagrams/
-│   ├── presentations/
-│   ├── ui-ux/
-│       ├── mockups/
-│           └── README.md
-│       ├── prototypes/
-│           └── README.md
-│       └── wireframes/
-│           └── README.md
-│
-│   ├── uml/
-│   └── README.md
-│
-├── resources/
-│   ├── icons/
-│   ├── images/
-│       ├── logo-PokeIf/
-│       ├── .gitkeep
-│       └── logo_SDAMK_STUDIOS.png
-│   ├── sprites/
-│       ├── sprites-mapa/
-│           ├── corredor/
-│               └── Map003.png
-│           ├── entrada/
-│               ├── .gitkeep
-│               └── Map001.png
-│           ├── laboratorio/
-│               └── Map004.png
-│           └── recepcao/
-│               ├── .gitkeep
-│               └── Map002.png
-│       ├── sprites-personagens/
-│           ├── igorpainp3/
-│               ├── 360/
-│                   ├── sprite-1-1.png
-│                   ├── sprite-1-2.png
-│                   ├── sprite-1-3.png
-│                   └── sprite-1-4.png
-│               ├── andando/
-│                   ├── sprite-2-1.png
-│                   ├── sprite-2-2.png
-│                   ├── sprite-2-3.png
-│                   └── sprite-2-4.png
-│               └── parado/
-│                   └── sprite-1-1.png
-│           ├── matheusesp1/
-│               ├── 360/
-│                   ├── sprite-1-1.png
-│                   ├── sprite-1-2.png
-│                   ├── sprite-1-3.png
-│                   └── sprite-1-4.png
-│               └── andando/
-│                   ├── sprite-2-1.png
-│                   ├── sprite-2-2.png
-│                   ├── sprite-2-3.png
-│                   └── sprite-2-4.png
-│           ├── protagonista-felipe/
-│               ├── 360/
-│                   ├── sprite-1-1.png
-│                   ├── sprite-1-2.png
-│                   ├── sprite-1-3.png
-│                   └── sprite-1-4.png
-│               └── andando/
-│                   ├── sprite-2-1.png
-│                   ├── sprite-2-2.png
-│                   ├── sprite-2-3.png
-│                   └── sprite-2-4.png
-│           ├── rogerp4/
-│               ├── 360/
-│                   ├── sprite-1-1.png
-│                   ├── sprite-1-2.png
-│                   ├── sprite-1-3.png
-│                   └── sprite-1-4.png
-│               ├── andando/
-│                   ├── sprite-2-1.png
-│                   ├── sprite-2-2.png
-│                   ├── sprite-2-3.png
-│                   └── sprite-2-4.png
-│               └── parada/
-│                   └── sprite-1-1.png
-│           ├── thomasp2/
-│               ├── 360/
-│                   ├── sprite-1-1.png
-│                   ├── sprite-1-2.png
-│                   ├── sprite-1-3.png
-│                   └── sprite-1-4.png
-│               └── andando/
-│                   ├── sprite-2-1.png
-│                   ├── sprite-2-2.png
-│                   ├── sprite-2-3.png
-│                   └── sprite-2-4.png
-│           ├── sprit_Roger-removebg-preview.png
-│           ├── sprit_Matheus-removebg-preview.png
-│           ├── sprit_Paim-removebg-preview.png
-│           ├── sprit_Thomaz-removebg-preview.png
-│           └── sprit_protagonista-removebg-preview.png
-│   ├── README.md
-│
-├── scr/
-│   ├── PokeIf/
-│       ├── .metadata/
-│           ├── .plugins/
-│           ├── .lock
-│           ├── .lock_info
-│           └── version.ini
-│       ├── .settings/
-│           ├── org.eclipse.core.resources.prefs
-│           └── org.eclipse.jdt.core.prefs
-│       ├── res/
-│           ├── maps/
-│               ├── ifce.txt
-│               ├── map01.txt
-│           ├── player/
-│               ├── sprite andando-baixo.png
-│               ├── sprite andando-cima.png
-│               ├── sprite andando-direita.png
-│               ├── sprite andando-esquerda.png
-│               ├── sprite parado-baixo.png
-│               ├── sprite parado-cima.png
-│               ├── sprite parado-direita.png
-│               └── sprite parado-esquerda.png
-│           └── tiles/
-│               ├── areia.png
-│               ├── arvore.png
-│               ├── grama.png
-│               ├── parede.png
-│               ├── pedra.png
-│               └── água.png
-│       ├── src/
-│           ├── Entity/
-│               ├── Entity.java
-│               ├── Player.java
-│           ├── Principal/
-│               ├── KeyHandler.java
-│               ├── PainelDeJogo.java
-│               ├── Principal.java
-│           ├── tile/
-│               ├── Tile.java
-│               ├── TileManager.java
-│       ├── .classpath
-│       ├── .gitignore
-│       ├── .project
-│   ├── .gitignore
-│   ├── .project
-│   ├── README.md
-│
-├── support/
-│   ├── documents
-│   ├── references
-│   ├── tutorials
-│   ├── videos
-│       ├── README.md
-│   ├── README.md
-│
-├── .gitignore
-├── LICENSE
-├── README.md
+Para verificar a progressão, os desbloqueios, a troca obrigatória, o inventário e os três resultados da campanha, execute os [testes locais](src/PokeIf/test/Principal/TesteCampanha.java) na mesma sessão após a compilação. Os testes abaixo funcionam sem internet.
+
+```powershell
+javac --release 21 -encoding UTF-8 -cp $cp -d bin test/Principal/TesteCampanha.java
+java -ea -cp $cp Principal.TesteCampanha
+```
+
+## Limitações
+
+- O progresso fica na memória durante a partida. Fechar o jogo ou reiniciar a campanha descarta a equipe e o inventário atuais.
+- Dados de espécies, evoluções, imagens e golpes dependem da rede. Se a seleção inicial falhar, verifique a conexão e pressione **Enter**. Se um desafio não carregar, fale novamente com o chefe.
+- O desafio final pode exigir treinamento adicional. Volte a Igor para treinar ou a Godtheus para recuperar a equipe antes de entrar no laboratório.
+
+## Créditos
+
+Projeto escolar de fãs da [SDAMK Studios](https://github.com/SDAMK-Studios) no IFCE Campus Maranguape. Os mapas foram produzidos com RPG Maker MZ. O jogo usa dados e imagens fornecidos pela PokéAPI e a biblioteca [Gson](https://github.com/google/gson).
+
+PokéIF é um projeto não oficial, sem afiliação com a Nintendo, a Game Freak ou a The Pokémon Company. A [licença MIT do repositório](LICENSE) cobre o código do projeto. Marcas, personagens, ilustrações e recursos de terceiros pertencem aos respectivos titulares e têm condições próprias de uso.
