@@ -69,7 +69,25 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
-        
+
+        // Não aceitar a repetição de ENTER do reinício como seleção de inicial.
+        if (code == KeyEvent.VK_ENTER && enterHeld) {
+            return;
+        }
+        if (pj.telaFinal.isAtiva()) {
+            if (code == KeyEvent.VK_ENTER) {
+                enterHeld = true;
+                pj.solicitarReinicioCampanha();
+            }
+            return;
+        }
+        if (pj.campanha.jogoEncerrado()) {
+            if (code == KeyEvent.VK_E && !eHeld && pj.dialogo.ativo) {
+                eHeld = true;
+                interactPressed = true;
+            }
+            return;
+        }
 
      // ====================================
      // MODO DESENVOLVEDOR - V7.10.0

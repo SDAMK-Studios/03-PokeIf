@@ -197,6 +197,8 @@ public class PainelDeJogo extends JPanel implements Runnable {
         new TelaGameOver(this);
 
     // Solicitação de reinício da campanha
+    public final TelaFinal telaFinal = new TelaFinal(this);
+
     private volatile boolean reiniciarSolicitado = false;
 
     // Chefe aguardando o início da batalha
@@ -347,8 +349,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
             return;
         }
 
-        // Bloqueia a exploração durante Game Over
-        if (telaGameOver.ativo) {
+        if (telaFinal.isAtiva() || telaGameOver.ativo) {
 
             return;
         }
@@ -557,7 +558,13 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
 	          dialogo.fechar();
 
-	          // Inicia batalha após o diálogo
+              if (campanha.jogoEncerrado()) {
+                  limparComandos();
+                  telaFinal.abrir();
+                  return;
+              }
+
+              // Inicia batalha após o diálogo
 
 	          if (chefePendente != null) {
 
@@ -850,6 +857,12 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
         Graphics2D g2 =
             (Graphics2D) g.create();
+
+        if (telaFinal.isAtiva()) {
+            telaFinal.draw(g2, screenWidth, screenHeight);
+            g2.dispose();
+            return;
+        }
         
 
      // ========================================
@@ -1885,6 +1898,7 @@ private void processarResultadoChefe() {
         // 22.2 - REINICIAR CAMPANHA
         // ====================================
 
+        telaFinal.fechar();
         campanha = new Campanha();
         
      // Restaurar as cinco Pokébolas iniciais
@@ -1955,6 +1969,7 @@ private void processarResultadoChefe() {
 
         carregarChefes();
 
+        tioRecepcao = new NPC(this);
         gerenciadorNPC =
             new GerenciadorNPC(this);
 
@@ -2588,7 +2603,8 @@ public boolean estaCarregandoSelvagem() {
 
 public boolean podeAbrirMochila() {
 
- return !telaGameOver.ativo
+ return !campanha.jogoEncerrado()
+     && !telaGameOver.ativo
      && !reiniciarSolicitado
      && !telaBatalha.ativo
      && telaBatalha.batalha == null
