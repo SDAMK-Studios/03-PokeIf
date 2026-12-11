@@ -23,30 +23,59 @@ public class TelaEvolucao {
 
     private boolean evoluiu = false;
 
-    // ========================================
-    // INICIAR EVOLUÇÃO
-    // ========================================
 
-    public void iniciar(Pokemon pokemon) {
+ // ========================================
+ // INICIAR EVOLUÇÃO UNIVERSAL
+ // V7.5.0
+ // ========================================
 
-        if (pokemon == null || !pokemon.podeEvoluir()) {
-            return;
-        }
+ public void iniciar(Pokemon pokemon) {
 
-        this.pokemon = pokemon;
+     if (pokemon == null ||
+         !pokemon.podeEvoluir()) {
 
-        nomeAnterior = pokemon.nome;
+         return;
+     }
 
-        spriteAnterior = pokemon.spriteFrente;
+     this.pokemon = pokemon;
 
-        fase = 0;
+     // Impede evolução fora da animação
 
-        contador = 0;
+     pokemon.evolucaoAutomatica = false;
 
-        evoluiu = false;
+     // Salvar informações anteriores
 
-        ativo = true;
-    }
+     nomeAnterior = pokemon.nome;
+
+     spriteAnterior = pokemon.spriteFrente;
+
+     // Reiniciar animação
+
+     fase = 0;
+
+     contador = 0;
+
+     evoluiu = false;
+
+     ativo = true;
+
+     System.out.println("====================");
+     System.out.println("TELA DE EVOLUCAO");
+     System.out.println("====================");
+
+     System.out.println(
+         "Pokemon: " + pokemon.nome
+     );
+
+     System.out.println(
+         "Nivel: " + pokemon.nivel
+     );
+
+     System.out.println(
+         "Proxima evolucao: "
+         + pokemon.getProximaEvolucao()
+     );
+ }
 
     // ========================================
     // ATUALIZAR ANIMAÇÃO
@@ -346,49 +375,85 @@ public class TelaEvolucao {
         g2.drawString(texto, x, y);
     }
 
-    // ========================================
-    // CONTROLES
-    // ========================================
 
-    public void controlar(int tecla) {
+ // ========================================
+ // CONTROLES DA EVOLUÇÃO
+ // ========================================
 
-        if (!ativo) {
-            return;
-        }
+ public void controlar(int tecla) {
 
-        if (tecla != KeyEvent.VK_E &&
-            tecla != KeyEvent.VK_ENTER) {
+     if (!ativo) {
 
-            return;
-        }
+         return;
+     }
 
-        // INICIAR TRANSFORMAÇÃO
+     if (tecla != KeyEvent.VK_E &&
+         tecla != KeyEvent.VK_ENTER) {
 
-        if (fase == 0) {
+         return;
+     }
 
-            fase = 1;
+     // INICIAR TRANSFORMAÇÃO
 
-            contador = 0;
+     if (fase == 0) {
 
-        // ENCERRAR EVOLUÇÃO
+         fase = 1;
 
-        } else if (fase == 2) {
+         contador = 0;
 
-            fechar();
-        }
-    }
+     // FINALIZAR TRANSFORMAÇÃO
 
-    // ========================================
-    // FECHAR TELA
-    // ========================================
+     } else if (fase == 2) {
 
-    public void fechar() {
+         // Verificar outra evolução disponível
 
-        if (pokemon != null) {
+         if (evoluiu &&
+             pokemon.podeEvoluir()) {
 
-            pokemon.evolucaoAutomatica = true;
-        }
+             System.out.println(
+                 pokemon.nome
+                 + " possui outra evolucao pendente!"
+             );
 
-        ativo = false;
-    }
+             // Iniciar próxima transformação
+
+             iniciar(pokemon);
+
+         } else {
+
+             fechar();
+         }
+     }
+ }
+
+
+//========================================
+//FECHAR TELA DE EVOLUÇÃO
+//========================================
+
+public void fechar() {
+
+  if (pokemon != null) {
+
+      pokemon.evolucaoPendente =
+          pokemon.podeEvoluir();
+
+      pokemon.evolucaoAutomatica = true;
+  }
+
+  ativo = false;
+
+  fase = 0;
+
+  contador = 0;
+
+  evoluiu = false;
+
+  pokemon = null;
+
+  nomeAnterior = null;
+
+  spriteAnterior = null;
+}
+
 }

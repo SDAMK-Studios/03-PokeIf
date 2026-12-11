@@ -23,6 +23,30 @@ public class Pokemon {
     public boolean evolucaoPendente = false;
 
     public boolean evolucaoAutomatica = true;
+    
+    
+	    
+	 // ========================================
+	 // SISTEMA DE EVOLUÇÃO UNIVERSAL
+	 // V7.5.0
+	 // ========================================
+	
+	 public static final int NIVEL_PRIMEIRA_EVOLUCAO = 16;
+	
+	 public static final int NIVEL_SEGUNDA_EVOLUCAO = 36;
+	
+	 // Nome da próxima evolução
+	
+	 private String proximaEvolucao = null;
+	
+	 // Nível necessário para evoluir
+	
+	 private int nivelEvolucao = 0;
+	
+	 // Indica se os dados foram carregados pela API
+	
+	 private boolean dadosEvolucaoCarregados = false;
+	    
 
     // ATRIBUTOS ATUAIS
 
@@ -500,23 +524,102 @@ public Golpe criarStruggle() {
 }
 
 
+
+//========================================
+//CONFIGURAR PRÓXIMA EVOLUÇÃO
+//========================================
+
+public void configurarEvolucao(
+     String proximaEvolucao,
+     int nivelEvolucao) {
+
+ this.dadosEvolucaoCarregados = true;
+
+ if (proximaEvolucao == null ||
+     proximaEvolucao.isBlank() ||
+     proximaEvolucao.equalsIgnoreCase(nome)) {
+
+     this.proximaEvolucao = null;
+
+     this.nivelEvolucao = 0;
+
+     this.evolucaoPendente = false;
+
+     return;
+ }
+
+ this.proximaEvolucao = proximaEvolucao;
+
+ this.nivelEvolucao = Math.max(
+     1, Math.min(NIVEL_MAXIMO, nivelEvolucao)
+ );
+
+ this.evolucaoPendente = podeEvoluir();
+}
+
+//========================================
+//RETORNAR PRÓXIMA EVOLUÇÃO
+//========================================
+
+public String getProximaEvolucao() {
+
+ return proximaEvolucao;
+}
+
+//========================================
+//RETORNAR NÍVEL NECESSÁRIO
+//========================================
+
+public int getNivelEvolucao() {
+
+ return nivelEvolucao;
+}
+
+//========================================
+//VERIFICAR SE POSSUI EVOLUÇÃO
+//========================================
+
+public boolean possuiEvolucao() {
+
+ return proximaEvolucao != null;
+}
+
+
+
+
+//========================================
 //VERIFICAR REQUISITOS DE EVOLUÇÃO
+//========================================
 
 public boolean podeEvoluir() {
+
+ // Novo sistema universal
+
+ if (dadosEvolucaoCarregados) {
+
+     return possuiEvolucao()
+         && nivel >= nivelEvolucao;
+ }
+
+ // Compatibilidade temporária
+ // com o sistema anterior
 
  return switch (nome) {
 
      case "bulbasaur",
           "charmander",
-          "squirtle" -> nivel >= 16;
+          "squirtle" ->
+              nivel >= NIVEL_PRIMEIRA_EVOLUCAO;
 
      case "ivysaur",
           "charmeleon",
-          "wartortle" -> nivel >= 36;
+          "wartortle" ->
+              nivel >= NIVEL_SEGUNDA_EVOLUCAO;
 
      default -> false;
  };
 }
+
 
 
 //REALIZAR EVOLUÇÃO PENDENTE

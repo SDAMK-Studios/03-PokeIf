@@ -117,6 +117,33 @@ public class PokemonAPI {
                 ).toURL()
             );
         }
+        
+        
+        
+     // ========================================
+     // CARREGAR DADOS DE EVOLUÇÃO
+     // ========================================
+
+     try {
+
+         String urlEspecie = dados
+             .getAsJsonObject("species")
+             .get("url")
+             .getAsString();
+
+         carregarDadosEvolucao(
+             pokemon,
+             urlEspecie
+         );
+
+     } catch (Exception e) {
+
+         System.err.println(
+             "Erro ao carregar evolucao de "
+             + pokemon.nome + ": "
+             + e.getMessage()
+         );
+     }
 
         return pokemon;
     }
@@ -501,38 +528,322 @@ public static List<Pokemon> carregarEquipeChefe(
  return equipe;
 }
 
+
+
+//========================================
+//CONSULTAR JSON COM NOVAS TENTATIVAS
+//========================================
+
+private static JsonObject consultarJSON(String url)
+     throws Exception {
+
+ final int MAX_TENTATIVAS = 3;
+
+ for (int tentativa = 1;
+      tentativa <= MAX_TENTATIVAS;
+      tentativa++) {
+
+     try {
+
+         HttpRequest request =
+             HttpRequest.newBuilder()
+                 .uri(URI.create(url))
+                 .timeout(Duration.ofSeconds(20))
+                 .GET()
+                 .build();
+
+         HttpResponse<String> response =
+             client.send(
+                 request,
+                 HttpResponse.BodyHandlers.ofString()
+             );
+
+         if (response.statusCode() != 200) {
+
+             throw new java.io.IOException(
+                 "Erro na API: "
+                 + response.statusCode()
+             );
+         }
+
+         return JsonParser
+             .parseString(response.body())
+             .getAsJsonObject();
+
+     } catch (java.io.IOException e) {
+
+         System.err.println(
+             "Falha na consulta. Tentativa "
+             + tentativa + "/" + MAX_TENTATIVAS
+         );
+
+         if (tentativa == MAX_TENTATIVAS) {
+
+             throw e;
+         }
+
+         Thread.sleep(1000);
+
+     } catch (InterruptedException e) {
+
+         Thread.currentThread().interrupt();
+
+         throw e;
+     }
+ }
+
+ throw new Exception(
+     "Nao foi possivel consultar a API."
+ );
+}
+
+
+
+//========================================
+//CARREGAR DADOS DE EVOLUÇÃO
+//V7.5.0 - EVOLUÇÃO UNIVERSAL
+//========================================
+
+public static void carregarDadosEvolucao(
+     Pokemon pokemon,
+     String urlEspecie) throws Exception {
+
+ // Buscar informações da espécie
+
+ JsonObject especie = consultarJSON(urlEspecie);
+
+ String nomeEspecie =
+     especie.get("name").getAsString();
+
+ // Buscar endereço da cadeia evolutiva
+
+ JsonElement cadeiaElemento =
+     especie.get("evolution_chain");
+
+ if (cadeiaElemento == null ||
+     cadeiaElemento.isJsonNull()) {
+
+     pokemon.configurarEvolucao(null, 0);
+
+     return;
+ }
+
+ String urlCadeia = cadeiaElemento
+     .getAsJsonObject()
+     .get("url")
+     .getAsString();
+
+ // Consultar cadeia evolutiva
+
+ JsonObject dadosCadeia =
+     consultarJSON(urlCadeia);
+
+ JsonObject cadeia =
+     dadosCadeia.getAsJsonObject("chain");
+
+ // Procurar Pokémon na cadeia
+
+ boolean encontrado = buscarEvolucaoNaCadeia(
+     pokemon,
+     nomeEspecie,
+     cadeia,
+     0
+ );
+
+ if (!encontrado) {
+
+     throw new Exception(
+         "Especie nao encontrada na cadeia: "
+         + nomeEspecie
+     );
+ }
+
+ // Informações no console
+
+ System.out.println("====================");
+ System.out.println("DADOS DE EVOLUCAO");
+ System.out.println("====================");
+
+ System.out.println(
+     "Pokemon: " + pokemon.nome
+ );
+
+ if (pokemon.possuiEvolucao()) {
+
+     System.out.println(
+         "Proxima evolucao: "
+         + pokemon.getProximaEvolucao()
+     );
+
+     System.out.println(
+         "Nivel necessario: "
+         + pokemon.getNivelEvolucao()
+     );
+
+ } else {
+
+     System.out.println(
+         "Pokemon sem proxima evolucao."
+     );
+ }
+
+ System.out.println("====================");
+}
+
+
+
+//========================================
+//BUSCAR POKÉMON NA CADEIA EVOLUTIVA
+//========================================
+
+private static boolean buscarEvolucaoNaCadeia(
+     Pokemon pokemon,
+     String nomeEspecie,
+     JsonObject cadeia,
+     int estagio) throws Exception {
+
+ String nomeAtual = cadeia
+     .getAsJsonObject("species")
+     .get("name")
+     .getAsString();
+
+ // Verificar se encontrou a espécie
+
+ if (nomeAtual.equalsIgnoreCase(nomeEspecie)) {
+
+     // Verificar se existe próxima evolução
+
+     if (cadeia.getAsJsonArray("evolves_to")
+             .isEmpty()) {
+
+         pokemon.configurarEvolucao(null, 0);
+
+         return true;
+     }
+
+     // Selecionar próxima evolução
+
+     JsonObject proxima = cadeia
+         .getAsJsonArray("evolves_to")
+         .get(0)
+         .getAsJsonObject();
+
+     String urlProximaEspecie = proxima
+         .getAsJsonObject("species")
+         .get("url")
+         .getAsString();
+
+     // Buscar variedade padrão do Pokémon
+
+     JsonObject proximaEspecie =
+         consultarJSON(urlProximaEspecie);
+
+     String nomeEvolucao = null;
+
+     for (JsonElement elemento :
+             proximaEspecie.getAsJsonArray("varieties")) {
+
+         JsonObject variedade =
+             elemento.getAsJsonObject();
+
+         if (variedade.get("is_default")
+                 .getAsBoolean()) {
+
+             nomeEvolucao = variedade
+                 .getAsJsonObject("pokemon")
+                 .get("name")
+                 .getAsString();
+
+             break;
+         }
+     }
+
+     if (nomeEvolucao == null) {
+
+         throw new Exception(
+             "Variedade padrao nao encontrada!"
+         );
+     }
+
+     // Definir nível personalizado do PokéIF
+
+     int nivelNecessario = estagio == 0
+         ? Pokemon.NIVEL_PRIMEIRA_EVOLUCAO
+         : Pokemon.NIVEL_SEGUNDA_EVOLUCAO;
+
+     pokemon.configurarEvolucao(
+         nomeEvolucao,
+         nivelNecessario
+     );
+
+     return true;
+ }
+
+ // Continuar procurando na cadeia
+
+ for (JsonElement elemento :
+         cadeia.getAsJsonArray("evolves_to")) {
+
+     boolean encontrado = buscarEvolucaoNaCadeia(
+         pokemon,
+         nomeEspecie,
+         elemento.getAsJsonObject(),
+         estagio + 1
+     );
+
+     if (encontrado) {
+
+         return true;
+     }
+ }
+
+ return false;
+}
+
+
 //TESTAR POKÉMON COM GOLPES
+
 
 public static void main(String[] args) {
 
- try {
+    try {
 
-     Pokemon pokemon = buscarPokemon("charmander");
+        String[] nomes = {
 
-     carregarGolpesIniciais(pokemon);
+            "rattata",
+            "raticate",
+            "pidgey",
+            "pidgeotto",
+            "pidgeot",
+            "charmander",
+            "mewtwo"
+        };
 
-     System.out.println("Pokémon: " + pokemon.nome);
+        for (String nome : nomes) {
 
-     System.out.println("Quantidade de golpes: "
-         + pokemon.getGolpes().size());
+            Pokemon pokemon = buscarPokemon(nome);
 
-     for (Golpe golpe : pokemon.getGolpes()) {
+            System.out.println(
+                "Pokemon: " + pokemon.nome
+            );
 
-         System.out.println("====================");
-         System.out.println("ID: " + golpe.id);
-         System.out.println("Golpe: " + golpe.nome);
-         System.out.println("Tipo: " + golpe.tipo);
-         System.out.println("Categoria: " + golpe.categoria);
-         System.out.println("Poder: " + golpe.poder);
-         System.out.println("Precisão: " + golpe.precisao);
-         System.out.println("PP: " + golpe.ppAtual
-             + "/" + golpe.ppMaximo);
-     }
+            System.out.println(
+                "Proxima evolucao: "
+                + pokemon.getProximaEvolucao()
+            );
 
- } catch (Exception e) {
+            System.out.println(
+                "Nivel necessario: "
+                + pokemon.getNivelEvolucao()
+            );
 
-     e.printStackTrace();
- }
+            System.out.println("--------------------");
+        }
+
+    } catch (Exception e) {
+
+        e.printStackTrace();
+    }
 }
 
 

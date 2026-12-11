@@ -408,4 +408,115 @@ public class GerenciadorChefes {
         return getQuantidadeDerrotados()
                == chefes.size();
     }
+    
+
+ // ========================================
+ // 11. CONFIGURAR IGOR PAIN ADAPTÁVEL
+ // V7.5.0
+ // ========================================
+
+ public void configurarIgorAdaptavel(Pokemon inicial) {
+
+     if (inicial == null) {
+
+         return;
+     }
+
+     Chefe igor = buscarChefe("Igor Pain");
+
+     if (igor == null || igor.foiDerrotado()) {
+
+         return;
+     }
+
+     // ====================================
+     // 11.1 - IDENTIFICAR INICIAL DE FELIPE
+     // ====================================
+
+     switch (inicial.nome.toLowerCase()) {
+
+         // FELIPE ESCOLHEU CHARMANDER
+
+         case "charmander":
+         case "charmeleon":
+         case "charizard":
+
+             igor.definirPokemon("ivysaur", 3);
+
+             igor.definirGolpes(
+                 "tackle",
+                 "growl",
+                 "vine-whip",
+                 "leech-seed"
+             );
+
+             break;
+
+         // FELIPE ESCOLHEU BULBASAUR
+
+         case "bulbasaur":
+         case "ivysaur":
+         case "venusaur":
+
+             igor.definirPokemon("wartortle", 3);
+
+             igor.definirGolpes(
+                 "tackle",
+                 "tail-whip",
+                 "water-gun",
+                 "withdraw"
+             );
+
+             break;
+
+         // FELIPE ESCOLHEU SQUIRTLE
+
+         case "squirtle":
+         case "wartortle":
+         case "blastoise":
+
+             igor.definirPokemon("charmeleon", 3);
+
+             igor.definirGolpes(
+                 "scratch",
+                 "growl",
+                 "ember",
+                 "smokescreen"
+             );
+
+             break;
+
+         default:
+
+             return;
+     }
+
+     // ====================================
+     // 11.2 - INFORMAÇÕES NO CONSOLE
+     // ====================================
+
+     System.out.println("====================");
+     System.out.println("IGOR PAIN ADAPTAVEL");
+     System.out.println("====================");
+
+     System.out.println(
+         "Inicial de Felipe: " + inicial.nome
+     );
+
+     System.out.println(
+         "Primeiro adversario: "
+         + igor.pokemonAdversario
+         + " | Nv. " + igor.nivelAdversario
+     );
+
+     System.out.println(
+         "Segundo adversario: "
+         + igor.segundoPokemonAdversario
+         + " | Nv. " + igor.segundoNivelAdversario
+     );
+
+     System.out.println("====================");
+ }
+
+    
 }

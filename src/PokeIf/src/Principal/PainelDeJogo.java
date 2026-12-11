@@ -12,6 +12,8 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.List;
 import javax.swing.JPanel;
+import java.util.Queue;
+import java.util.ArrayDeque;
 
 // ============================================
 // IMPORTAÇÕES DAS ENTIDADES
@@ -117,6 +119,11 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
     public TelaEvolucao telaEvolucao =
         new TelaEvolucao();
+    
+ // Fila de Pokémon aguardando evolução
+
+    private final Queue<Pokemon> filaEvolucoes =
+        new ArrayDeque<>();
 
     public MenuPokemon menuPokemon =
         new MenuPokemon(equipePokemon);
@@ -314,16 +321,30 @@ public class PainelDeJogo extends JPanel implements Runnable {
             return;
         }
 
-        // ====================================
-        // 14.1 - TELA DE EVOLUÇÃO
-        // ====================================
 
-        if (telaEvolucao.ativo) {
+	     // ====================================
+	     // 14.1 - SISTEMA DE EVOLUÇÃO UNIVERSAL
+	     // ====================================
+	
+	     if (telaEvolucao.ativo) {
+	
+	         telaEvolucao.update();
+	
+	         return;
+	     }
+	
+	     // Verificar próxima evolução da fila
+	
+	     if (!filaEvolucoes.isEmpty()) {
+	
+	         iniciarProximaEvolucao();
+	
+	         if (telaEvolucao.ativo) {
+	
+	             return;
+	         }
+	     }
 
-            telaEvolucao.update();
-
-            return;
-        }
 
         // ====================================
         // 14.2 - TELA DE BATALHA
@@ -336,52 +357,69 @@ public class PainelDeJogo extends JPanel implements Runnable {
             return;
         }
 
-        // ====================================
-        // 14.3 - RESULTADO E EVOLUÇÃO
-        // ====================================
 
-        if (telaBatalha.batalha != null &&
-            !telaBatalha.batalha.ativa) {
+     // ====================================
+     // 14.3 - RESULTADO E EVOLUÇÃO DA EQUIPE
+     // V7.5.0
+     // ====================================
 
-            // Processa resultados da campanha
-            
-            Pokemon jogador = telaBatalha.batalha.jogador;
+     if (telaBatalha.batalha != null &&
+         !telaBatalha.batalha.ativa) {
 
-            if (chefeEmBatalha != null) {
+         boolean venceu =
+             telaBatalha.batalha.vitoria;
 
-                processarResultadoChefe();
-            }
+         // Processar resultados da campanha
 
-            // Verifica evolução pendente
+         if (chefeEmBatalha != null) {
 
-            if (telaBatalha.batalha.vitoria &&
-                jogador.evolucaoPendente) {
+             processarResultadoChefe();
+         }
 
-                telaEvolucao.iniciar(jogador);
+         // Limpar batalha encerrada
 
-            } else {
+         telaBatalha.batalha = null;
 
-                jogador.evolucaoAutomatica = true;
-            }
+         // Limpar efeitos temporários da equipe
 
-            // Limpa a batalha encerrada
+         equipePokemon.resetarStatusEquipe();
 
-            telaBatalha.batalha = null;
+         // Impedir evolução durante Game Over
 
-            // Impede exploração após Game Over
+         if (telaGameOver.ativo) {
 
-            if (telaGameOver.ativo) {
+             return;
+         }
 
-                return;
-            }
+         // Verificar evoluções após a vitória
 
-            // Aguarda a evolução
+         if (venceu) {
 
-            if (telaEvolucao.ativo) {
+             verificarEvolucoesEquipe();
 
-                return;
-            }
-        }
+             iniciarProximaEvolucao();
+
+         } else {
+
+             // Restaurar evolução automática
+
+             for (Pokemon pokemon :
+                  equipePokemon.getEquipe()) {
+
+                 pokemon.evolucaoAutomatica = true;
+             }
+         }
+
+         limparComandos();
+
+         // Aguardar todas as evoluções
+
+         if (telaEvolucao.ativo) {
+
+             return;
+         }
+     }
+
 
         // ====================================
         // 14.4 - SELEÇÃO DO POKÉMON INICIAL
@@ -1159,12 +1197,26 @@ public class PainelDeJogo extends JPanel implements Runnable {
          // 19.4 - BATALHA OFICIAL
          // =================================
 
-         } else {
-
-             // Carregar equipe completa do chefe
-
-             List<Pokemon> adversarios =
-                 PokemonAPI.carregarEquipeChefe(chefe);
+		
+		} else {
+		
+		    // =================================
+		    // CONFIGURAR IGOR PAIN ADAPTÁVEL
+		    // =================================
+		
+		    if (chefe.ordem == 1) {
+		
+		        campanha.getGerenciadorChefes()
+		            .configurarIgorAdaptavel(
+		                equipePokemon.getPokemonPrincipal()
+		            );
+		    }
+		
+		    // Carregar equipe completa do chefe
+		
+		    List<Pokemon> adversarios =
+		        PokemonAPI.carregarEquipeChefe(chefe);
+		;
 
              // Verificar carregamento
 
@@ -1463,7 +1515,11 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // ====================================
         // 22.3 - REINICIAR EQUIPE POKÉMON
         // ====================================
+          
+        // Limpar evoluções da campanha anterior
 
+        filaEvolucoes.clear();  
+        
         equipePokemon = new EquipePokemon();
 
         menuPokemon =
@@ -1701,5 +1757,96 @@ public class PainelDeJogo extends JPanel implements Runnable {
          return "\nNão foi possível carregar o novo golpe.";
      }
  }
+ 
+
+//========================================
+//25. SISTEMA DE EVOLUÇÃO UNIVERSAL
+//V7.5.0
+//========================================
+
+//========================================
+//25.1 - VERIFICAR EVOLUÇÕES DA EQUIPE
+//========================================
+
+private void verificarEvolucoesEquipe() {
+
+  filaEvolucoes.clear();
+
+  System.out.println("====================");
+  System.out.println("VERIFICANDO EVOLUCOES");
+  System.out.println("====================");
+
+  for (Pokemon pokemon :
+       equipePokemon.getEquipe()) {
+
+      pokemon.evolucaoPendente =
+          pokemon.podeEvoluir();
+
+      if (pokemon.evolucaoPendente) {
+
+          pokemon.evolucaoAutomatica = false;
+
+          filaEvolucoes.offer(pokemon);
+
+          System.out.println(
+              pokemon.nome
+              + " | Nv. " + pokemon.nivel
+              + " | Evolucao: "
+              + pokemon.getProximaEvolucao()
+          );
+
+      } else {
+
+          pokemon.evolucaoAutomatica = true;
+      }
+  }
+
+  System.out.println(
+      "Pokemons aguardando evolucao: "
+      + filaEvolucoes.size()
+  );
+
+  System.out.println("====================");
+}
+
+//========================================
+//25.2 - INICIAR PRÓXIMA EVOLUÇÃO
+//========================================
+
+private void iniciarProximaEvolucao() {
+
+  if (telaEvolucao.ativo ||
+      telaGameOver.ativo ||
+      telaBatalha.ativo ||
+      telaBatalha.batalha != null) {
+
+      return;
+  }
+
+  while (!filaEvolucoes.isEmpty()) {
+
+      Pokemon pokemon =
+          filaEvolucoes.poll();
+
+      if (!pokemon.podeEvoluir()) {
+
+          pokemon.evolucaoPendente = false;
+
+          pokemon.evolucaoAutomatica = true;
+
+          continue;
+      }
+
+      limparComandos();
+
+      telaEvolucao.iniciar(pokemon);
+
+      if (telaEvolucao.ativo) {
+
+          return;
+      }
+  }
+}
+
 
 }

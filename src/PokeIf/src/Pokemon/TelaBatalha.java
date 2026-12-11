@@ -16,6 +16,23 @@ public class TelaBatalha {
 
     private int golpeSelecionado = 0;
     
+	 // ========================================
+	 // MENU PRINCIPAL DE BATALHA
+	 // V7.5.0
+	 // ========================================
+	
+	 private int opcaoSelecionada = 0;
+	
+	 private boolean selecionandoGolpes = false;
+	
+	 private final String[] opcoesBatalha = {
+	     "LUTAR",
+	     "MOCHILA",
+	     "POKÉMON",
+	     "FUGIR"
+	 };
+	    
+    
  // Sistema de seleção da equipe
 
     private boolean selecionandoPokemon = false;
@@ -95,6 +112,12 @@ public class TelaBatalha {
      hpVisualAdversario = adversario.hpAtual;
 
      golpeSelecionado = 0;
+     
+  // Reiniciar menu principal
+
+     opcaoSelecionada = 0;
+
+     selecionandoGolpes = false;
 
      selecionandoPokemon = false;
      pokemonSelecionado = 0;
@@ -201,27 +224,37 @@ public class TelaBatalha {
             largura - 320, 245
         );
 
-        // EXIBIR MENSAGENS OU GOLPES
 
-        if (selecionandoPokemon ||
-        	    (batalha.trocaObrigatoria && !exibindoMensagens
-        	     && quedaJogador >= LIMITE_QUEDA)) {
+     // ========================================
+     // EXIBIR INTERFACE ATUAL DA BATALHA
+     // ========================================
 
-        	    desenharEquipe(g2, largura, altura);
+     if (selecionandoPokemon ||
+         (batalha.trocaObrigatoria &&
+          !exibindoMensagens &&
+          quedaJogador >= LIMITE_QUEDA)) {
 
-        	} else if (exibindoMensagens) {
+         desenharEquipe(g2, largura, altura);
 
-            desenharMensagem(g2, largura, altura);
+     } else if (exibindoMensagens) {
 
-        } else if (!batalha.ativa) {
+         desenharMensagem(g2, largura, altura);
 
-            desenharResultado(g2, largura, altura);
+     } else if (!batalha.ativa) {
 
-        } else {
+         desenharResultado(g2, largura, altura);
 
-            desenharGolpes(g2, largura, altura);
-        }
+     } else if (selecionandoGolpes) {
+
+         desenharGolpes(g2, largura, altura);
+
+     } else {
+
+         desenharMenuPrincipal(g2, largura, altura);
+     }
+     
     }
+    
 
     // ========================================
     // DESENHAR POKÉMON
@@ -474,6 +507,155 @@ y += queda;
 
     }
 
+
+ // ========================================
+ // DESENHAR MENU PRINCIPAL DE BATALHA
+ // V7.5.0
+ // ========================================
+
+ private void desenharMenuPrincipal(
+         Graphics2D g2,
+         int largura,
+         int altura) {
+
+     // TÍTULO DO MENU
+
+     g2.setColor(new Color(196, 160, 255));
+
+     g2.setFont(
+         new Font("Arial", Font.BOLD, 18)
+     );
+
+     g2.drawString(
+         "O que seu Pokemon vai fazer?",
+         25, altura - 190
+     );
+
+     // DIMENSÕES DOS CARTÕES
+
+     int larguraCard = (largura - 75) / 2;
+
+     int alturaCard = 65;
+
+     String[] descricoes = {
+         "Utilizar um golpe",
+         "Acessar seus itens",
+         "Trocar Pokemon",
+         "Sair da batalha"
+     };
+
+     // DESENHAR AS QUATRO OPÇÕES
+
+     for (int i = 0; i < 4; i++) {
+
+         int coluna = i % 2;
+
+         int linha = i / 2;
+
+         int x = 25 + coluna
+             * (larguraCard + 25);
+
+         int y = altura - 175
+             + linha * 75;
+
+         boolean selecionado =
+             i == opcaoSelecionada;
+
+         // FUNDO
+
+         if (selecionado) {
+
+             g2.setColor(
+                 new Color(100, 65, 155)
+             );
+
+         } else {
+
+             g2.setColor(
+                 new Color(45, 32, 65)
+             );
+         }
+
+         g2.fillRoundRect(
+             x, y,
+             larguraCard, alturaCard,
+             15, 15
+         );
+
+         // BORDA
+
+         if (selecionado) {
+
+             g2.setColor(
+                 new Color(210, 180, 255)
+             );
+
+         } else {
+
+             g2.setColor(
+                 new Color(100, 75, 140)
+             );
+         }
+
+         g2.drawRoundRect(
+             x, y,
+             larguraCard, alturaCard,
+             15, 15
+         );
+
+         // NOME DA OPÇÃO
+
+         g2.setColor(Color.WHITE);
+
+         g2.setFont(
+             new Font("Arial", Font.BOLD, 20)
+         );
+
+         String nome = opcoesBatalha[i];
+
+         if (selecionado) {
+
+             nome = "> " + nome;
+         }
+
+         g2.drawString(
+             nome, x + 15, y + 27
+         );
+
+         // DESCRIÇÃO DA OPÇÃO
+
+         g2.setColor(
+             new Color(196, 160, 255)
+         );
+
+         g2.setFont(
+             new Font("Arial", Font.PLAIN, 14)
+         );
+
+         g2.drawString(
+             descricoes[i],
+             x + 15, y + 48
+         );
+     }
+
+     // INSTRUÇÕES
+
+     g2.setColor(
+         new Color(196, 160, 255)
+     );
+
+     g2.setFont(
+         new Font("Arial", Font.PLAIN, 14)
+     );
+
+     g2.drawString(
+         "W A S D - Selecionar | E - Confirmar",
+         25, altura - 8
+     );
+ }
+
+    
+      
     // ========================================
     // DESENHAR MENU DE GOLPES
     // ========================================
@@ -589,15 +771,10 @@ y += queda;
         }
 
         // INSTRUÇÕES
-
-        g2.setColor(new Color(196, 160, 255));
-
-        g2.setFont(new Font("Arial", Font.PLAIN, 14));
-
         g2.drawString(
-        		"W A S D - Selecionar | E - Confirmar | T - Equipe",
-            25, altura - 8
-        );
+        	    "W A S D - Selecionar | E - Confirmar | ESC - Voltar",
+        	    25, altura - 8
+        	);
     }
 
 
@@ -700,10 +877,15 @@ y += queda;
 
                 	 } else {
 
-                	     exibindoMensagens = false;
+                		    exibindoMensagens = false;
 
-                	     batalha.mensagem = "Escolha um golpe!";
-                	 }
+                		    selecionandoGolpes = false;
+
+                		    opcaoSelecionada = 0;
+
+                		    batalha.mensagem =
+                		        "O que seu Pokemon vai fazer?";
+                		}
                  }
              }
          }
@@ -770,6 +952,32 @@ y += queda;
       return;
   }
 
+  
+  
+
+//========================================
+//CONTROLAR MENU PRINCIPAL
+//========================================
+
+if (!selecionandoGolpes) {
+
+   controlarMenuPrincipal(tecla);
+
+   return;
+}
+
+//========================================
+//VOLTAR DO MENU DE GOLPES
+//========================================
+
+if (tecla == KeyEvent.VK_ESCAPE) {
+
+   selecionandoGolpes = false;
+
+   return;
+}
+
+     
   // MOVIMENTAR PARA CIMA
 
 
@@ -822,7 +1030,145 @@ y += queda;
 
          confirmarGolpe();
      }
+ }  
+ 
+ 
+
+//========================================
+//CONTROLAR MENU PRINCIPAL
+//========================================
+
+private void controlarMenuPrincipal(int tecla) {
+
+  // CIMA
+
+  if (tecla == KeyEvent.VK_W ||
+      tecla == KeyEvent.VK_UP) {
+
+      if (opcaoSelecionada >= 2) {
+
+          opcaoSelecionada -= 2;
+      }
+  }
+
+  // BAIXO
+
+  if (tecla == KeyEvent.VK_S ||
+      tecla == KeyEvent.VK_DOWN) {
+
+      if (opcaoSelecionada < 2) {
+
+          opcaoSelecionada += 2;
+      }
+  }
+
+  // ESQUERDA
+
+  if (tecla == KeyEvent.VK_A ||
+      tecla == KeyEvent.VK_LEFT) {
+
+      if (opcaoSelecionada % 2 == 1) {
+
+          opcaoSelecionada--;
+      }
+  }
+
+  // DIREITA
+
+  if (tecla == KeyEvent.VK_D ||
+      tecla == KeyEvent.VK_RIGHT) {
+
+      if (opcaoSelecionada % 2 == 0) {
+
+          opcaoSelecionada++;
+      }
+  }
+
+  // CONFIRMAR OPÇÃO
+
+  if (tecla == KeyEvent.VK_E ||
+      tecla == KeyEvent.VK_ENTER) {
+
+      confirmarOpcaoPrincipal();
+  }
+}
+
+
+//========================================
+//CONFIRMAR OPÇÃO DO MENU PRINCIPAL
+//========================================
+
+private void confirmarOpcaoPrincipal() {
+
+ switch (opcaoSelecionada) {
+
+     // =================================
+     // 0 - LUTAR
+     // =================================
+
+     case 0:
+
+         selecionandoGolpes = true;
+
+         golpeSelecionado = 0;
+
+         break;
+
+     // =================================
+     // 1 - MOCHILA
+     // =================================
+
+     case 1:
+
+         batalha.mensagem =
+             "Mochila ainda indisponivel!";
+
+         exibindoMensagens = true;
+
+         break;
+
+     // =================================
+     // 2 - POKÉMON
+     // =================================
+
+     case 2:
+
+         if (batalha.podeTrocarPokemon()) {
+
+             selecionandoGolpes = false;
+
+             selecionandoPokemon = true;
+
+             pokemonSelecionado = batalha
+                 .getEquipeJogador()
+                 .buscarProximoDisponivel();
+
+         } else {
+
+             batalha.mensagem =
+                 "Nenhum Pokemon disponivel para troca!";
+
+             exibindoMensagens = true;
+         }
+
+         break;
+
+     // =================================
+     // 3 - FUGIR
+     // =================================
+
+     case 3:
+
+         batalha.mensagem =
+             "Nao e possivel fugir desta batalha!";
+
+         exibindoMensagens = true;
+
+         break;
  }
+}
+
+
 
     // ========================================
     // CONFIRMAR GOLPE SELECIONADO
@@ -1422,12 +1768,16 @@ private void controlarEquipe(int tecla) {
  // CANCELAR TROCA VOLUNTÁRIA
 
  if (tecla == KeyEvent.VK_ESCAPE &&
-     !batalha.trocaObrigatoria) {
+		    !batalha.trocaObrigatoria) {
 
-     selecionandoPokemon = false;
+		    selecionandoPokemon = false;
 
-     return;
- }
+		    selecionandoGolpes = false;
+
+		    opcaoSelecionada = 2;
+
+		    return;
+		}
 
  // CONFIRMAR TROCA
 
@@ -1483,7 +1833,14 @@ private void sincronizarPokemonAtivo() {
  // Reiniciar seleção de golpes
 
  golpeSelecionado = 0;
+ 
+ 
+ selecionandoGolpes = false;
+
+ opcaoSelecionada = 0;
 }
+
+
 
 //========================================
 //INICIAR BATALHA ENTRE EQUIPES
