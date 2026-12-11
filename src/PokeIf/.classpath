@@ -7,6 +7,7 @@
 	</classpathentry>
 	<classpathentry kind="src" path="src"/>
 	<classpathentry kind="src" path="res"/>
-	<classpathentry kind="lib" path="lib/gson-2.13.2.jar"/>
+	<classpathentry kind="lib" path="D:/Downloads/gson-2.11.0.jar"/>
+	<classpathentry kind="lib" path="C:/Users/User/.m2/repository/com/mysql/mysql-connector-j/8.3.0/mysql-connector-j-8.3.0.jar"/>
 	<classpathentry kind="output" path="bin"/>
 </classpath>
