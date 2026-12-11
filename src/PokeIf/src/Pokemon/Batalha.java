@@ -922,25 +922,28 @@ private int calcularExperienciaRecompensa() {
 	    return experienciaTotal;
 	}
 
-  // ====================================
-  // RECOMPENSA ESPECIAL DOS CHEFES
-  // ====================================
-
-  int experienciaTotal = 0;
-
-  for (int nivel = jogador.nivel;
-       nivel < nivelRecompensa;
-       nivel++) {
-
-      experienciaTotal += nivel * 100;
-  }
-
-  // Desconta a experiência já acumulada
-  experienciaTotal -= jogador.experiencia;
-
-  return Math.max(0, experienciaTotal);
+  return experienciaAteRecompensa(jogador);
 }
 
+private int experienciaAteRecompensa(Pokemon pokemon) {
+    int faltam = -pokemon.experiencia;
+    for (int nivel = pokemon.nivel; nivel < nivelRecompensa; nivel++) {
+        faltam += nivel * 100;
+    }
+    return Math.max(0, faltam);
+}
+
+// Nos quatro desafios principais, os capturados também acompanham a campanha.
+// Treinos, encontros e o desafio opcional não têm nível-alvo.
+private void atualizarReservas() {
+    if (nivelRecompensa == 0 || equipeJogador == null) return;
+    for (Pokemon reserva : equipeJogador.getEquipe()) {
+        if (reserva == jogador || reserva.nivel >= nivelRecompensa) continue;
+        reserva.evolucaoAutomatica = false;
+        reserva.ganharExperiencia(experienciaAteRecompensa(reserva));
+        registrarMensagem(reserva.nome + " alcançou o nível " + reserva.nivel + "!");
+    }
+}
 
 //========================================
 //RECOMPENSAS DE BATALHA
@@ -984,6 +987,8 @@ private void entregarRecompensa() {
           + jogador.nivel + "!"
       );
   }
+
+  atualizarReservas();
 
   // Verifica evolução pendente
   if (jogador.evolucaoPendente) {
