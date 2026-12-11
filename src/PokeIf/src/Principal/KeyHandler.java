@@ -43,7 +43,6 @@ public class KeyHandler implements KeyListener {
     // 5. CONTROLES DE BATALHA
     // ========================================
 
-    private boolean bHeld = false;
     private boolean enterHeld = false;
 
     // ========================================
@@ -169,25 +168,7 @@ public class KeyHandler implements KeyListener {
             return;
         }
 
-        // ====================================
-        // 7.5 - BATALHA DE TESTE
-        // ====================================
-
-        if (code == KeyEvent.VK_B) {
-
-            if (!bHeld) {
-
-                bHeld = true;
-
-                if (!pj.menuPokemon.ativo &&
-                    !pj.dialogo.ativo) {
-
-                    pj.iniciarBatalhaTeste();
-                }
-            }
-
-            return;
-        }
+        
 
         // ====================================
         // 7.6 - MENU DA EQUIPE POKÉMON
@@ -374,11 +355,6 @@ public class KeyHandler implements KeyListener {
         // ====================================
         // 8.4 - CONTROLES DE BATALHA
         // ====================================
-
-        if (code == KeyEvent.VK_B) {
-
-            bHeld = false;
-        }
 
         if (code == KeyEvent.VK_ENTER) {
 

@@ -1152,6 +1152,10 @@ public static Pokemon carregarPokemonSelvagem(
          .getAsString();
 
      Pokemon pokemon = buscarPokemon(nome);
+     
+  // Definir raridade do Pokémon selvagem
+
+     pokemon.definirRaridade(raridade);
 
      pokemon.definirNivel(nivel);
 
@@ -1172,6 +1176,10 @@ public static Pokemon carregarPokemonSelvagem(
      System.out.println("Nome: " + pokemon.nome);
 
      System.out.println("Raridade: " + raridade);
+     
+     System.out.println(
+    		    "Raridade: " + pokemon.getRaridade()
+    		);
 
      System.out.println("Nivel: " + pokemon.nivel);
 

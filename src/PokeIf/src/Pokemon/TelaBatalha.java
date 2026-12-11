@@ -24,6 +24,22 @@ public class TelaBatalha {
 	 private int opcaoSelecionada = 0;
 	
 	 private boolean selecionandoGolpes = false;
+	 
+	// ========================================
+	// SISTEMA DE MOCHILA
+	// ========================================
+
+	private boolean mochilaAberta = false;
+	
+	// ========================================
+	// ANIMAÇÃO DE CAPTURA
+	// ========================================
+
+	private volatile int tempoCaptura = 0;
+
+	private static final int DURACAO_LANCAMENTO = 30;
+
+	private static final int DURACAO_CAPTURA = 150;
 	
 	 private final String[] opcoesBatalha = {
 	     "LUTAR",
@@ -143,6 +159,10 @@ public void iniciarSelvagem(
      opcaoSelecionada = 0;
 
      selecionandoGolpes = false;
+     
+     mochilaAberta = false;
+     
+     tempoCaptura = 0;
 
      selecionandoPokemon = false;
      pokemonSelecionado = 0;
@@ -163,12 +183,36 @@ public void iniciarSelvagem(
     // FECHAR TELA DE BATALHA
     // ========================================
 
-    public void fechar() {
+ public void fechar() {
 
-        exibindoMensagens = false;
+	    mochilaAberta = false;
+	    
+	    tempoCaptura = 0;
 
-        ativo = false;
-    }
+	    exibindoMensagens = false;
+
+	    ativo = false;
+	}
+ 
+
+//========================================
+//INICIAR BATALHA SELVAGEM COM INVENTÁRIO
+//========================================
+
+public void iniciarSelvagem(
+      EquipePokemon equipe,
+      Pokemon adversario,
+      Inventario inventario) {
+
+  batalha = new Batalha(equipe, adversario);
+
+  batalha.definirSelvagem(true);
+
+  batalha.definirInventario(inventario);
+
+  inicializarTela();
+}
+
 
     // ========================================
     // DESENHAR TELA
@@ -254,30 +298,43 @@ public void iniciarSelvagem(
      // EXIBIR INTERFACE ATUAL DA BATALHA
      // ========================================
 
-     if (selecionandoPokemon ||
-         (batalha.trocaObrigatoria &&
-          !exibindoMensagens &&
-          quedaJogador >= LIMITE_QUEDA)) {
 
-         desenharEquipe(g2, largura, altura);
+     // EXIBIR ANIMAÇÃO DE CAPTURA
 
-     } else if (exibindoMensagens) {
+        if (tempoCaptura > 0) {
 
-         desenharMensagem(g2, largura, altura);
+            desenharAnimacaoCaptura(g2, largura, altura);
 
-     } else if (!batalha.ativa) {
+            return;
+        }
+        
+if (selecionandoPokemon ||
+    (batalha.trocaObrigatoria &&
+     !exibindoMensagens &&
+     quedaJogador >= LIMITE_QUEDA)) {
 
-         desenharResultado(g2, largura, altura);
+    desenharEquipe(g2, largura, altura);
 
-     } else if (selecionandoGolpes) {
+} else if (exibindoMensagens) {
 
-         desenharGolpes(g2, largura, altura);
+    desenharMensagem(g2, largura, altura);
 
-     } else {
+} else if (!batalha.ativa) {
 
-         desenharMenuPrincipal(g2, largura, altura);
-     }
-     
+    desenharResultado(g2, largura, altura);
+
+} else if (mochilaAberta) {
+
+    desenharMochila(g2, largura, altura);
+
+} else if (selecionandoGolpes) {
+
+    desenharGolpes(g2, largura, altura);
+
+} else {
+
+    desenharMenuPrincipal(g2, largura, altura);
+}
     }
     
 
@@ -291,7 +348,27 @@ private void desenharPokemon(Graphics2D g2,
                              Pokemon pokemon,
                              int x, int y,
                              boolean costas) {
+	// OCULTAR POKÉMON DURANTE A CAPTURA
 
+	if (pokemon == batalha.adversario) {
+
+	    if (batalha.capturado && tempoCaptura == 0) {
+
+	        return;
+	    }
+
+	    if (tempoCaptura > 0) {
+
+	        int progresso =
+	            DURACAO_CAPTURA - tempoCaptura;
+
+	        if (progresso >= DURACAO_LANCAMENTO) {
+
+	            return;
+	        }
+	    }
+	}  
+	
     // MOVIMENTO DO ATAQUE
 
     if (pokemon == pokemonAtacando &&
@@ -821,6 +898,13 @@ String[] descricoes = {
 
          return;
      }
+     
+  // AGUARDAR ANIMAÇÃO DE CAPTURA
+
+     if (tempoCaptura > 0) {
+
+         return;
+     }
 
      // AGUARDAR ANIMAÇÃO DE ATAQUE
 
@@ -967,6 +1051,18 @@ String[] descricoes = {
       return;
   }
 
+//========================================
+//CONTROLAR MOCHILA
+//========================================
+
+if (mochilaAberta) {
+
+   controlarMochila(tecla);
+
+   return;
+}
+    
+  
   // ABRIR MENU DA EQUIPE
 
   if (tecla == KeyEvent.VK_T) {
@@ -1147,18 +1243,18 @@ private void confirmarOpcaoPrincipal() {
 
          break;
 
-     // =================================
-     // 1 - MOCHILA
-     // =================================
+      // =================================
+      // 1 - MOCHILA
+      // =================================
 
-     case 1:
+      case 1:
 
-         batalha.mensagem =
-             "Mochila ainda indisponivel!";
+          selecionandoGolpes = false;
 
-         exibindoMensagens = true;
+          mochilaAberta = true;
 
-         break;
+          break;
+
 
      // =================================
      // 2 - POKÉMON
@@ -1385,51 +1481,44 @@ private void confirmarOpcaoPrincipal() {
             25, 25
         );
 
+        // RESULTADO
 
-     // ========================================
-     // RESULTADO DA BATALHA
-     // ========================================
+        String titulo;
+        String mensagem;
 
-     String titulo;
-     String mensagem;
+        if (batalha.capturado) {
 
-     // FUGA BEM-SUCEDIDA
+            titulo = "POKEMON CAPTURADO!";
 
-     if (batalha.fugiu) {
+            mensagem = batalha.adversario.nome.toUpperCase()
+                + " entrou para sua equipe!";
 
-         titulo = "FUGA BEM-SUCEDIDA!";
+            g2.setColor(new Color(50, 190, 100));
 
-         mensagem = "Voce conseguiu escapar!";
+        } else if (batalha.fugiu) {
 
-         g2.setColor(
-             new Color(196, 160, 255)
-         );
+            titulo = "FUGA BEM-SUCEDIDA!";
 
-     // VITÓRIA
+            mensagem = "Voce conseguiu escapar!";
 
-     } else if (batalha.vitoria) {
+            g2.setColor(new Color(196, 160, 255));
 
-         titulo = "VITÓRIA!";
+        } else if (batalha.vitoria) {
 
-         mensagem = "Você venceu a batalha Pokémon!";
+            titulo = "VITÓRIA!";
 
-         g2.setColor(
-             new Color(233, 192, 92)
-         );
+            mensagem = "Você venceu a batalha Pokémon!";
 
-     // DERROTA
+            g2.setColor(new Color(233, 192, 92));
 
-     } else {
+        } else {
 
-         titulo = "DERROTA!";
+            titulo = "DERROTA!";
 
-         mensagem = "Seu Pokémon foi derrotado!";
+            mensagem = "Seu Pokémon foi derrotado!";
 
-         g2.setColor(
-             new Color(228, 98, 98)
-         );
-     }
-
+            g2.setColor(new Color(228, 98, 98));
+        }
 
         // TÍTULO CENTRALIZADO
 
@@ -1485,6 +1574,15 @@ private void confirmarOpcaoPrincipal() {
 public void update() {
 
     if (!ativo || batalha == null) {
+        return;
+    }
+      
+ // ATUALIZAR ANIMAÇÃO DE CAPTURA
+
+    if (tempoCaptura > 0) {
+
+        tempoCaptura--;
+
         return;
     }
 
@@ -1948,6 +2046,484 @@ private void sincronizarAdversario() {
 
  ultimoAtaqueAnimado =
      batalha.contadorAtaques;
+}
+
+
+//========================================
+//DESENHAR MOCHILA
+//========================================
+
+private void desenharMochila(
+     Graphics2D g2,
+     int largura,
+     int altura) {
+
+ Inventario inventario =
+     batalha.getInventario();
+
+ int quantidade = inventario != null
+     ? inventario.getPokebolas()
+     : 0;
+
+ // ESCURECER FUNDO
+
+ g2.setColor(new Color(0, 0, 0, 210));
+
+ g2.fillRect(0, 0, largura, altura);
+
+ // TÍTULO
+
+ g2.setColor(new Color(196, 160, 255));
+
+ g2.setFont(
+     new Font("Arial", Font.BOLD, 30)
+ );
+
+ g2.drawString("MOCHILA", 30, 45);
+
+ // CARTÃO DA POKÉBOLA
+
+ g2.setColor(new Color(100, 65, 155));
+
+ g2.fillRoundRect(
+     30, 80,
+     largura - 60, 125,
+     20, 20
+ );
+
+ g2.setColor(new Color(196, 160, 255));
+
+ g2.drawRoundRect(
+     30, 80,
+     largura - 60, 125,
+     20, 20
+ );
+
+ // DESENHAR ÍCONE DA POKÉBOLA
+
+ desenharPokebola(g2, 50, 102, 80);
+
+ // NOME DO ITEM
+
+ g2.setColor(Color.WHITE);
+
+ g2.setFont(
+     new Font("Arial", Font.BOLD, 24)
+ );
+
+ g2.drawString(
+     "> POKEBOLA", 150, 125
+ );
+
+ // QUANTIDADE
+
+ g2.drawString(
+     "x" + quantidade,
+     largura - 130, 125
+ );
+
+ // DESCRIÇÃO
+
+ g2.setFont(
+     new Font("Arial", Font.PLAIN, 16)
+ );
+
+ g2.drawString(
+     "Utilizada para capturar Pokemon selvagens.",
+     150, 165
+ );
+
+ // INFORMAÇÕES DA CAPTURA
+
+ g2.setColor(new Color(45, 32, 65));
+
+ g2.fillRoundRect(
+     30, 230,
+     largura - 60, 190,
+     20, 20
+ );
+
+ g2.setColor(new Color(145, 101, 216));
+
+ g2.drawRoundRect(
+     30, 230,
+     largura - 60, 190,
+     20, 20
+ );
+
+ g2.setColor(Color.WHITE);
+
+ g2.setFont(
+     new Font("Arial", Font.BOLD, 20)
+ );
+
+ g2.drawString(
+     "INFORMACOES DA CAPTURA",
+     50, 265
+ );
+
+ g2.setFont(
+     new Font("Arial", Font.PLAIN, 18)
+ );
+
+ if (batalha.isSelvagem()) {
+
+     g2.drawString(
+         "Pokemon: "
+         + batalha.adversario.nome.toUpperCase(),
+         50, 300
+     );
+
+     g2.drawString(
+         "Raridade: "
+         + batalha.adversario.getRaridade(),
+         50, 330
+     );
+
+     g2.drawString(
+         "HP: " + batalha.adversario.hpAtual
+         + "/" + batalha.adversario.hpMaximo,
+         50, 360
+     );
+
+     double chance =
+         CalculadoraCaptura.calcularChance(
+             batalha.adversario
+         );
+
+     g2.setColor(new Color(196, 160, 255));
+
+     g2.drawString(
+         String.format(
+             "Chance de captura: %.2f%%",
+             chance * 100
+         ),
+         50, 395
+     );
+
+ } else {
+
+     g2.drawString(
+         "Captura indisponivel nesta batalha.",
+         50, 310
+     );
+ }
+
+ // EXIBIR MOTIVO DO BLOQUEIO
+
+ if (!batalha.podeCapturar()) {
+
+     g2.setColor(new Color(228, 98, 98));
+
+     g2.setFont(
+         new Font("Arial", Font.PLAIN, 16)
+     );
+
+     g2.drawString(
+         batalha.getMotivoBloqueioCaptura(),
+         30, altura - 85
+     );
+ }
+
+ // INSTRUÇÕES
+
+ g2.setColor(new Color(196, 160, 255));
+
+ g2.setFont(
+     new Font("Arial", Font.PLAIN, 16)
+ );
+
+ g2.drawString(
+     "E - Utilizar Pokebola | ESC - Voltar",
+     30, altura - 35
+ );
+}
+
+
+//========================================
+//DESENHAR ÍCONE DA POKÉBOLA
+//========================================
+
+private void desenharPokebola(
+     Graphics2D g2,
+     int x,
+     int y,
+     int tamanho) {
+
+ // PARTE BRANCA
+
+ g2.setColor(Color.WHITE);
+
+ g2.fillOval(
+     x, y, tamanho, tamanho
+ );
+
+ // PARTE VERMELHA
+
+ g2.setColor(new Color(220, 65, 65));
+
+ g2.fillArc(
+     x, y, tamanho, tamanho,
+     0, 180
+ );
+
+ // LINHA CENTRAL
+
+ g2.setColor(new Color(30, 25, 40));
+
+ g2.fillRect(
+     x,
+     y + tamanho / 2 - 3,
+     tamanho,
+     6
+ );
+
+ // CONTORNO
+
+ g2.drawOval(
+     x, y, tamanho, tamanho
+ );
+
+ // BOTÃO CENTRAL
+
+ int centro = tamanho / 4;
+
+ int centroX =
+     x + (tamanho - centro) / 2;
+
+ int centroY =
+     y + (tamanho - centro) / 2;
+
+ g2.fillOval(
+     centroX,
+     centroY,
+     centro,
+     centro
+ );
+
+ g2.setColor(Color.WHITE);
+
+ g2.fillOval(
+     centroX + 4,
+     centroY + 4,
+     centro - 8,
+     centro - 8
+ );
+}
+
+
+//========================================
+//CONTROLAR MOCHILA DE BATALHA
+//========================================
+
+private void controlarMochila(int tecla) {
+
+ // VOLTAR AO MENU PRINCIPAL
+
+ if (tecla == KeyEvent.VK_ESCAPE) {
+
+     mochilaAberta = false;
+
+     opcaoSelecionada = 1;
+
+     return;
+ }
+
+ // CONFIRMAR UTILIZAÇÃO DA POKÉBOLA
+
+ if (tecla == KeyEvent.VK_E ||
+     tecla == KeyEvent.VK_ENTER) {
+
+     // VERIFICAR SE PODE CAPTURAR
+
+     if (!batalha.podeCapturar()) {
+
+         batalha.mensagem =
+             batalha.getMotivoBloqueioCaptura();
+
+         mochilaAberta = false;
+
+         exibindoMensagens = true;
+
+         return;
+     }
+
+     // FECHAR MOCHILA
+
+     mochilaAberta = false;
+
+     // EXECUTAR CAPTURA
+
+  // Executar a tentativa de captura
+
+     int tentativasAntes = batalha.tentativasCaptura;
+
+     batalha.tentarCapturar();
+
+     // Iniciar animação somente se houve tentativa
+
+     if (batalha.tentativasCaptura > tentativasAntes) {
+
+         tempoCaptura = DURACAO_CAPTURA;
+     }
+
+     // EXIBIR MENSAGENS DA CAPTURA
+
+     if (batalha.possuiMensagens()) {
+
+         batalha.avancarMensagem();
+
+         exibindoMensagens = true;
+     }
+ }
+}
+
+
+//========================================
+//DESENHAR ANIMAÇÃO DE CAPTURA
+//========================================
+
+private void desenharAnimacaoCaptura(
+     Graphics2D g2,
+     int largura,
+     int altura) {
+
+ int progresso =
+     DURACAO_CAPTURA - tempoCaptura;
+
+ int tamanho = 32;
+
+ int inicioX = 150;
+ int inicioY = 295;
+
+ int destinoX = largura - 150;
+ int destinoY = 210;
+
+ int x;
+ int y;
+
+ // ====================================
+ // FASE 1 - LANÇAMENTO
+ // ====================================
+
+ if (progresso < DURACAO_LANCAMENTO) {
+
+     double t = (double) progresso
+         / DURACAO_LANCAMENTO;
+
+     x = (int) (
+         inicioX + (destinoX - inicioX) * t
+     );
+
+     y = (int) (
+         inicioY + (destinoY - inicioY) * t
+         - Math.sin(t * Math.PI) * 150
+     );
+
+ } else {
+
+     // ================================
+     // FASE 2 - TRÊS MOVIMENTOS
+     // ================================
+
+     x = destinoX;
+     y = destinoY;
+
+     int tempoMovimento =
+         progresso - DURACAO_LANCAMENTO;
+
+     if (tempoMovimento < 90) {
+
+         int fase = tempoMovimento % 30;
+
+         if (fase < 20) {
+
+             x += (int) (
+                 Math.sin(
+                     fase / 20.0
+                     * Math.PI * 2
+                 ) * 12
+             );
+         }
+     }
+ }
+
+ // DESENHAR POKÉBOLA
+
+ desenharPokebola(
+     g2,
+     x - tamanho / 2,
+     y - tamanho / 2,
+     tamanho
+ );
+
+ // CAIXA DE MENSAGEM
+
+ g2.setColor(new Color(45, 32, 65));
+
+ g2.fillRoundRect(
+     25, altura - 175,
+     largura - 50, 140,
+     20, 20
+ );
+
+ g2.setColor(new Color(145, 101, 216));
+
+ g2.drawRoundRect(
+     25, altura - 175,
+     largura - 50, 140,
+     20, 20
+ );
+
+ g2.setFont(
+     new Font("Arial", Font.BOLD, 20)
+ );
+
+ g2.setColor(Color.WHITE);
+
+ // ====================================
+ // MENSAGENS DA ANIMAÇÃO
+ // ====================================
+
+ if (progresso < DURACAO_LANCAMENTO) {
+
+     g2.drawString(
+         "Felipe lancou uma Pokebola!",
+         45, altura - 125
+     );
+
+ } else if (progresso < 120) {
+
+     g2.drawString(
+         "Capturando Pokemon...",
+         45, altura - 125
+     );
+
+ } else {
+
+     if (batalha.capturado) {
+
+         g2.setColor(
+             new Color(50, 190, 100)
+         );
+
+         g2.drawString(
+             "Captura bem-sucedida!",
+             45, altura - 125
+         );
+
+     } else {
+
+         g2.setColor(
+             new Color(228, 98, 98)
+         );
+
+         g2.drawString(
+             "O Pokemon escapou!",
+             45, altura - 125
+         );
+     }
+ }
 }
 
 }

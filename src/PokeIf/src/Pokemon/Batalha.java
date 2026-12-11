@@ -39,15 +39,25 @@ public class Batalha {
     public boolean ativa = true;
     public boolean vitoria = false;
     
- // ========================================
- // SISTEMA DE FUGA
- // ========================================
-
- private boolean selvagem = false;
-
- public boolean fugiu = false;
-
- private int tentativasFuga = 0;
+	 // ========================================
+	 // SISTEMA DE FUGA
+	 // ========================================
+	
+	 private boolean selvagem = false;
+	
+	 public boolean fugiu = false;
+	
+	 private int tentativasFuga = 0;
+	 
+	//========================================
+	//SISTEMA DE CAPTURA
+	//========================================
+	
+	private Inventario inventario;
+	
+	public boolean capturado = false;
+	
+	public int tentativasCaptura = 0;
 
     public int turno = 1;
 
@@ -994,50 +1004,78 @@ public static void main(String[] args) {
 
     try {
 
+        // Criar inventário
+
+        Inventario inventario =
+            new Inventario();
+
+        // Criar equipe
+
+        EquipePokemon equipe =
+            new EquipePokemon();
+
+        // Carregar Pokémon do jogador
+
         Pokemon jogador =
             PokemonAPI.buscarPokemon("charmander");
+
+        jogador.definirNivel(5);
+
+        PokemonAPI.carregarGolpesIniciais(
+            jogador
+        );
+
+        equipe.adicionarPokemon(jogador);
+
+        // Carregar Pokémon selvagem
 
         Pokemon adversario =
             PokemonAPI.buscarPokemon("rattata");
 
-        jogador.definirNivel(5);
-
         adversario.definirNivel(3);
 
-        PokemonAPI.carregarGolpesIniciais(
-            jogador
+        adversario.definirRaridade(
+            RaridadePokemon.COMUM
         );
 
         PokemonAPI.carregarGolpesSelvagens(
             adversario
         );
 
-        Batalha batalha =
-            new Batalha(jogador, adversario);
+        // Reduzir HP para facilitar o teste
 
-        // TESTAR BLOQUEIO DE FUGA
+        adversario.hpAtual = 1;
+
+        // Criar batalha
+
+        Batalha batalha =
+            new Batalha(equipe, adversario);
+
+        batalha.definirInventario(inventario);
+
+        // Testar bloqueio em batalha comum
 
         System.out.println(
-            "Fuga em batalha comum: "
-            + batalha.podeFugir()
+            "Captura em batalha comum: "
+            + batalha.podeCapturar()
         );
 
-        // HABILITAR BATALHA SELVAGEM
+        // Habilitar batalha selvagem
 
         batalha.definirSelvagem(true);
 
         System.out.println(
-            "Fuga em batalha selvagem: "
-            + batalha.podeFugir()
+            "Captura em batalha selvagem: "
+            + batalha.podeCapturar()
         );
 
-        // REALIZAR TENTATIVAS
+        // Realizar tentativas
 
-        for (int i = 0;
-             i < 6 && batalha.ativa;
-             i++) {
+        while (batalha.podeCapturar()) {
 
-            batalha.tentarFugir();
+            batalha.tentarCapturar();
+
+            // Processar mensagens e ações
 
             while (batalha.possuiMensagens() ||
                    batalha.turnoEmAndamento) {
@@ -1053,14 +1091,14 @@ public static void main(String[] args) {
             }
         }
 
-        // RESULTADO FINAL
+        // Exibir resultado
 
         System.out.println("====================");
         System.out.println("RESULTADO FINAL");
         System.out.println("====================");
 
         System.out.println(
-            "Fugiu: " + batalha.fugiu
+            "Capturado: " + batalha.capturado
         );
 
         System.out.println(
@@ -1077,16 +1115,37 @@ public static void main(String[] args) {
         );
 
         System.out.println(
-            "HP restante: "
-            + jogador.hpAtual
-            + "/" + jogador.hpMaximo
+            "Tentativas: "
+            + batalha.tentativasCaptura
         );
+
+        System.out.println(
+            "Pokebolas restantes: "
+            + inventario.getPokebolas()
+        );
+
+        System.out.println("====================");
+        System.out.println("EQUIPE DE FELIPE");
+        System.out.println("====================");
+
+        for (Pokemon pokemon : equipe.getEquipe()) {
+
+            System.out.println(
+                pokemon.nome
+                + " | Nv. " + pokemon.nivel
+                + " | HP: " + pokemon.hpAtual
+                + "/" + pokemon.hpMaximo
+                + " | Raridade: "
+                + pokemon.getRaridade()
+            );
+        }
 
     } catch (Exception e) {
 
         e.printStackTrace();
     }
 }
+
 
 
  // ========================================
@@ -1441,6 +1500,227 @@ public boolean tentarFugir() {
 
  return false;
 }
+
+
+
+//========================================
+//CONFIGURAR INVENTÁRIO DA BATALHA
+//========================================
+
+public void definirInventario(
+     Inventario inventario) {
+
+ this.inventario = inventario;
+}
+
+//========================================
+//RETORNAR INVENTÁRIO
+//========================================
+
+public Inventario getInventario() {
+
+ return inventario;
+}
+
+
+//========================================
+//VERIFICAR DISPONIBILIDADE DA CAPTURA
+//========================================
+
+public boolean podeCapturar() {
+
+ return ativa
+     && selvagem
+     && !turnoEmAndamento
+     && !trocaObrigatoria
+     && !trocaAdversarioPendente
+     && !possuiMensagens()
+     && !jogador.estaDerrotado()
+     && !adversario.estaDerrotado()
+     && equipeJogador != null
+     && !equipeJogador.equipeCheia()
+     && inventario != null
+     && inventario.possuiPokebolas();
+}
+
+
+//========================================
+//MOTIVO DO BLOQUEIO DA CAPTURA
+//========================================
+
+public String getMotivoBloqueioCaptura() {
+
+ if (!selvagem) {
+
+     return "Nao pode capturar Pokemon de treinadores!";
+ }
+
+ if (equipeJogador == null) {
+
+     return "Equipe indisponivel!";
+ }
+
+ if (equipeJogador.equipeCheia()) {
+
+     return "Sua equipe esta cheia!";
+ }
+
+ if (inventario == null ||
+     !inventario.possuiPokebolas()) {
+
+     return "Voce nao possui Pokebolas!";
+ }
+
+ if (adversario.estaDerrotado()) {
+
+     return "Este Pokemon foi derrotado!";
+ }
+
+ if (!podeCapturar()) {
+
+     return "Nao pode capturar neste momento!";
+ }
+
+ return "";
+}
+
+
+
+//========================================
+//TENTAR CAPTURAR POKÉMON SELVAGEM
+//========================================
+
+public boolean tentarCapturar() {
+
+ // Verificar se a captura é permitida
+
+ if (!podeCapturar()) {
+
+     return false;
+ }
+
+ // Consumir uma Pokébola
+
+ if (!inventario.usarPokebola()) {
+
+     return false;
+ }
+
+ tentativasCaptura++;
+
+ registrarMensagem(
+     "Felipe lancou uma Pokebola!"
+ );
+
+ // Sortear resultado da captura
+
+ boolean sucesso =
+     CalculadoraCaptura.tentarCaptura(
+         adversario
+     );
+
+ // ====================================
+ // CAPTURA BEM-SUCEDIDA
+ // ====================================
+
+ if (sucesso &&
+     equipeJogador.adicionarPokemon(adversario)) {
+
+     // Limpar efeitos temporários
+
+     adversario.resetarStatusBatalha();
+
+     adversario.evolucaoAutomatica = true;
+
+     // Registrar resultado
+
+     capturado = true;
+
+     ativa = false;
+
+     vitoria = false;
+
+     fugiu = false;
+
+     experienciaRecebida = 0;
+
+     turnoEmAndamento = false;
+
+     filaAcoes.clear();
+
+     registrarMensagem(
+         adversario.nome + " foi capturado!"
+     );
+
+     registrarMensagem(
+         "Pokemon adicionado a equipe!"
+     );
+
+     System.out.println("====================");
+     System.out.println("CAPTURA CONCLUIDA");
+     System.out.println("====================");
+
+     System.out.println(
+         "Pokemon: " + adversario.nome
+     );
+
+     System.out.println(
+         "Equipe: "
+         + equipeJogador.getQuantidade()
+         + "/" + EquipePokemon.LIMITE_EQUIPE
+     );
+
+     return true;
+ }
+
+ // ====================================
+ // CAPTURA MALSUCECIDA
+ // ====================================
+
+ registrarMensagem(
+     "O Pokemon escapou da Pokebola!"
+ );
+
+ // Escolher golpe do adversário
+
+ Golpe golpeAdversario =
+     InteligenciaArtificial.escolherGolpe(
+         adversario, jogador
+     );
+
+ if (golpeAdversario == null) {
+
+     golpeAdversario =
+         adversario.criarStruggle();
+ }
+
+ final Golpe golpeFinal = golpeAdversario;
+
+ turnoEmAndamento = true;
+
+ filaAcoes.clear();
+
+ // Contra-ataque após falha na captura
+
+ filaAcoes.offer(() -> {
+
+     executarGolpe(
+         adversario,
+         jogador,
+         golpeFinal
+     );
+ });
+
+ // Aplicar efeitos de fim de turno
+
+ filaAcoes.offer(() -> {
+
+     aplicarEfeitosFimTurno();
+ });
+
+ return false;
+}
+
 
 
 }

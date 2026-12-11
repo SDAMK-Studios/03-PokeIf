@@ -12,6 +12,13 @@ public class Pokemon {
     public int id;
     public String nome;
     public String tipo;
+    
+	 // ========================================
+	 // SISTEMA DE RARIDADE
+	 // ========================================
+	
+	 private RaridadePokemon raridade =
+	     RaridadePokemon.COMUM;
 
     // SISTEMA DE NÍVEL E EXPERIÊNCIA
 
@@ -655,6 +662,32 @@ public boolean realizarEvolucao() {
 
      return false;
  }
+}
+
+
+
+//========================================
+//DEFINIR RARIDADE DO POKÉMON
+//========================================
+
+public void definirRaridade(
+     RaridadePokemon raridade) {
+
+ if (raridade == null) {
+
+     return;
+ }
+
+ this.raridade = raridade;
+}
+
+//========================================
+//RETORNAR RARIDADE DO POKÉMON
+//========================================
+
+public RaridadePokemon getRaridade() {
+
+ return raridade;
 }
 
 

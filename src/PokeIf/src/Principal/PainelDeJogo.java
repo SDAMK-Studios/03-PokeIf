@@ -40,6 +40,7 @@ import Pokemon.TelaBatalha;
 import Pokemon.TelaEvolucao;
 import Pokemon.Golpe;
 import Pokemon.GerenciadorEncontros;
+import Pokemon.Inventario;
 
 
 // ============================================
@@ -116,6 +117,12 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
     public EquipePokemon equipePokemon =
         new EquipePokemon();
+	 // ========================================
+	 // INVENTÁRIO DE FELIPE
+	 // ========================================
+	
+	 public final Inventario inventario =
+	     new Inventario();
 
     public TelaBatalha telaBatalha =
         new TelaBatalha();
@@ -402,17 +409,20 @@ public class PainelDeJogo extends JPanel implements Runnable {
 
 	      // Processar resultado da batalha
 	
-	      if (chefeEmBatalha != null) {
-	
-	          processarResultadoChefe();
-	
-	      } else if (batalhaSelvagem) {
 
-	    	    processarResultadoSelvagem(
-	    	        venceu,
-	    	        telaBatalha.batalha.fugiu
-	    	    );
-	    	}
+			if (chefeEmBatalha != null) {
+			
+			    processarResultadoChefe();
+			
+			} else if (batalhaSelvagem) {
+			
+			    processarResultadoSelvagem(
+			        venceu,
+			        telaBatalha.batalha.fugiu,
+			        telaBatalha.batalha.capturado
+			    );
+			}
+
 
          // Limpar batalha encerrada
 
@@ -900,100 +910,7 @@ public class PainelDeJogo extends JPanel implements Runnable {
         g2.dispose();
     }
 
-    // ========================================
-    // 16. INICIAR BATALHA DE TESTE
-    // ========================================
-
-    public void iniciarBatalhaTeste() {
-
-        // Impede conflitos entre telas
-
-        if ( carregamentoSelvagem != null ||
-        	telaGameOver.ativo ||
-            telaBatalha.ativo ||
-            telaEvolucao.ativo ||
-            telaBatalha.batalha != null ||
-            dialogo.ativo ||
-            menuPokemon.ativo ||
-            selecaoPokemon == null ||
-            selecaoPokemon.ativo 
-            ) {
-
-            return;
-        }
-
-        Pokemon jogador =
-        	    equipePokemon.getPokemonAtivo();
-
-        if (jogador == null ||
-            jogador.estaDerrotado()) {
-
-            return;
-        }
-
-        try {
-        	
-        	// TESTE TEMPORARIO DE EQUIPE
-
-        	if (equipePokemon.getQuantidade() == 1) {
-
-        	    Pokemon pidgey =
-        	        PokemonAPI.buscarPokemon("pidgey");
-
-        	    pidgey.definirNivel(5);
-
-        	    pidgey.aprenderGolpe(
-        	        PokemonAPI.buscarGolpe("gust")
-        	    );
-
-        	    pidgey.aprenderGolpe(
-        	        PokemonAPI.buscarGolpe("tackle")
-        	    );
-
-        	    equipePokemon.adicionarPokemon(pidgey);
-
-        	    Pokemon rattata =
-        	        PokemonAPI.buscarPokemon("rattata");
-
-        	    rattata.definirNivel(5);
-
-        	    rattata.aprenderGolpe(
-        	        PokemonAPI.buscarGolpe("tackle")
-        	    );
-
-        	    rattata.aprenderGolpe(
-        	        PokemonAPI.buscarGolpe("quick-attack")
-        	    );
-
-        	    equipePokemon.adicionarPokemon(rattata);
-        	}
-
-        	equipePokemon.recuperarEquipe();
-
-            Pokemon adversario =
-                PokemonAPI.buscarPokemon("bulbasaur");
-
-            PokemonAPI.carregarGolpesIniciais(
-                adversario
-            );
-
-            // Batalha comum, sem chefe oficial
-
-            chefeEmBatalha = null;
-
-            telaBatalha.iniciar(equipePokemon, adversario);
-
-            limparComandos();
-
-        } catch (Exception e) {
-
-            System.err.println(
-                "Erro ao iniciar batalha de teste."
-            );
-
-            e.printStackTrace();
-        }
-    }
+   
 
     // ========================================
     // 17. CARREGAMENTO DOS CHEFES
@@ -1405,6 +1322,12 @@ public class PainelDeJogo extends JPanel implements Runnable {
          // 19.5 - FINALIZAR INICIALIZAÇÃO
          // =================================
 
+      // Compartilhar inventário da campanha
+
+         telaBatalha.batalha.definirInventario(
+             inventario
+         );
+         
          chefeEmBatalha = chefe;
 
          limparComandos();
@@ -1634,6 +1557,10 @@ public class PainelDeJogo extends JPanel implements Runnable {
         // ====================================
 
         campanha = new Campanha();
+        
+     // Restaurar as cinco Pokébolas iniciais
+
+        inventario.reiniciar();
 
         chefePendente = null;
 
@@ -2139,7 +2066,8 @@ private void atualizarCarregamentoSelvagem() {
 
      telaBatalha.iniciarSelvagem(
     		    equipePokemon,
-    		    adversario
+    		    adversario,
+    		    inventario
     		);
 
      batalhaSelvagem = true;
@@ -2189,13 +2117,15 @@ private void atualizarCarregamentoSelvagem() {
 //========================================
 
 
+
 //========================================
 //26.4 - PROCESSAR RESULTADO SELVAGEM
 //========================================
 
 private void processarResultadoSelvagem(
      boolean venceu,
-     boolean fugiu) {
+     boolean fugiu,
+     boolean capturado) {
 
  batalhaSelvagem = false;
 
@@ -2204,10 +2134,54 @@ private void processarResultadoSelvagem(
  gerenciadorEncontros.protegerAposBatalha();
 
  // ====================================
+ // CAPTURA BEM-SUCEDIDA
+ // ====================================
+
+ if (capturado) {
+
+     Pokemon novoPokemon =
+         telaBatalha.batalha.adversario;
+
+     System.out.println("====================");
+     System.out.println("CAPTURA SELVAGEM CONCLUIDA");
+     System.out.println("====================");
+
+     System.out.println(
+         "Pokemon capturado: "
+         + novoPokemon.nome
+     );
+
+     System.out.println(
+         "Nivel: " + novoPokemon.nivel
+     );
+
+     System.out.println(
+         "Raridade: "
+         + novoPokemon.getRaridade()
+     );
+
+     System.out.println(
+         "Equipe: "
+         + equipePokemon.getQuantidade()
+         + "/" + EquipePokemon.LIMITE_EQUIPE
+     );
+
+     System.out.println(
+         "Pokebolas restantes: "
+         + inventario.getPokebolas()
+     );
+
+     System.out.println(
+         "Felipe retornou ao mapa!"
+     );
+
+     System.out.println("====================");
+
+ // ====================================
  // FUGA BEM-SUCEDIDA
  // ====================================
 
- if (fugiu) {
+ } else if (fugiu) {
 
      System.out.println("====================");
      System.out.println("FUGA SELVAGEM CONCLUIDA");
