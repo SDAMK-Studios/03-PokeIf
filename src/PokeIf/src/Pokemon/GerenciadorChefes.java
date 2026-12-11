@@ -115,7 +115,7 @@ public class GerenciadorChefes {
 
         godtheus.definirPokemon(
             "electabuzz",
-            16
+            12
         );
 
         godtheus.definirGolpes(
@@ -130,7 +130,7 @@ public class GerenciadorChefes {
 
         godtheus.definirSegundoPokemon(
             "pikachu",
-            18
+            14
         );
 
         godtheus.definirSegundosGolpes(
@@ -178,7 +178,7 @@ public class GerenciadorChefes {
 
         thomas.definirPokemon(
             "kadabra",
-            25
+            22
         );
 
         thomas.definirGolpes(
@@ -192,7 +192,7 @@ public class GerenciadorChefes {
 
         thomas.definirSegundoPokemon(
             "hypno",
-            27
+            24
         );
 
         thomas.definirSegundosGolpes(
@@ -241,7 +241,7 @@ public class GerenciadorChefes {
 
         oger.definirPokemon(
             "umbreon",
-            36
+            32
         );
 
         oger.definirGolpes(
@@ -256,7 +256,7 @@ public class GerenciadorChefes {
 
         oger.definirSegundoPokemon(
             "absol",
-            38
+            34
         );
 
         oger.definirSegundosGolpes(
@@ -545,7 +545,7 @@ private void cadastrarWilson() {
 
   wilson.definirPokemon(
       "mewtwo",
-      70
+      55
   );
 
   // Golpes de Mewtwo
@@ -563,23 +563,23 @@ private void cadastrarWilson() {
 
       // Antes da batalha
 
-      "Ola, Felipe! Finalmente chegou!\n"
-      + "Que tal uma ultima batalha Pokemon?",
+      "Olá, Felipe! Finalmente chegou!\n"
+      + "Que tal uma última batalha Pokémon?",
 
       // Felipe venceu
 
       "Impressionante, Felipe!\n"
-      + "Voce conseguiu me derrotar!\n"
-      + "Meu Mewtwo agora pertence a voce!",
+      + "Você conseguiu me derrotar!\n"
+      + "Meu Mewtwo agora pertence a você!",
 
       // Felipe perdeu
 
-      "Nao foi dessa vez, Felipe!\n"
-      + "Agora va se sentar. Boa aula!",
+      "Não foi dessa vez, Felipe!\n"
+      + "Agora vá se sentar. Boa aula!",
 
       // Wilson bloqueado
 
-      "Voce precisa concluir os desafios "
+      "Você precisa concluir os desafios "
       + "dos professores primeiro!"
   );
 

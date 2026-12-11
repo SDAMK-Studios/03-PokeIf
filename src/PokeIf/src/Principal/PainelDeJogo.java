@@ -1527,7 +1527,7 @@ private void processarEscolhaWilson(int escolha) {
              // Multiplicador especial de XP
 
              telaBatalha.batalha
-                 .definirMultiplicadorExperiencia(50);
+                 .definirMultiplicadorExperiencia(100);
 
              System.out.println("====================");
              System.out.println("TREINAMENTO COM IGOR PAIN");
@@ -1755,23 +1755,8 @@ private void processarResultadoChefe() {
 
           campanha.registrarVitoria(chefe);
 
-          // ================================
-          // BÔNUS DA PRIMEIRA VITÓRIA
-          // CONTRA IGOR PAIN
-          // ================================
-
-          if (chefe.ordem == 1) {
-
-              equipePokemon.recuperarEquipe();
-
-              System.out.println(
-                  "Bonus da primeira vitoria!"
-              );
-
-              System.out.println(
-                  "HP e PP completamente recuperados!"
-              );
-          }
+          // Restaurar também os integrantes que não encerraram a batalha.
+          equipePokemon.recuperarEquipe();
 
           // ================================
           // RECOMPENSA ESPECIAL DE GODTHEUS

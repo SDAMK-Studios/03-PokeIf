@@ -35,7 +35,7 @@ public class Dialogo {
 
  private final String[] opcoes = {
      "SIM - Aceitar desafio",
-     "NAO - Ir para a aula"
+     "NÃO - Ir para a aula"
  };
 
     // ========================================
