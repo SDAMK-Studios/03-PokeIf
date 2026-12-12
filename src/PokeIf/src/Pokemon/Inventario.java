@@ -1,4 +1,3 @@
-
 package Pokemon;
 
 public class Inventario {
@@ -8,7 +7,7 @@ public class Inventario {
     // ========================================
 
     public static final int POKEBOLAS_INICIAIS = 5;
-    
+
     public static final int LIMITE_REPOSICAO = 5;
 
     private int pokebolas;
@@ -85,61 +84,68 @@ public class Inventario {
             quantidade + " Pokebolas recebidas!"
         );
     }
-    
 
- // ========================================
- // REPOR POKÉBOLAS
- // V7.9.0
- // ========================================
+    // ========================================
+    // REPOR POKÉBOLAS
+    // V7.9.0
+    // ========================================
 
- public int reporPokebolas() {
+    public int reporPokebolas() {
 
-     // Calcular quantas Pokébolas faltam
+        // Calcular quantas Pokébolas faltam
 
-     int quantidade =
-         LIMITE_REPOSICAO - pokebolas;
+        int quantidade =
+            LIMITE_REPOSICAO - pokebolas;
 
-     // Impedir reposição desnecessária
+        // Impedir reposição desnecessária
 
-     if (quantidade <= 0) {
+        if (quantidade <= 0) {
 
-         System.out.println(
-             "Estoque de Pokebolas suficiente!"
-         );
+            System.out.println(
+                "Estoque de Pokebolas suficiente!"
+            );
 
-         return 0;
-     }
+            return 0;
+        }
 
-     // Adicionar somente a quantidade necessária
+        // Adicionar somente a quantidade necessária
 
-     adicionarPokebolas(quantidade);
+        adicionarPokebolas(quantidade);
 
-     System.out.println("====================");
-     System.out.println("REPOSICAO DE POKEBOLAS");
-     System.out.println("====================");
+        System.out.println("====================");
+        System.out.println("REPOSICAO DE POKEBOLAS");
+        System.out.println("====================");
 
-     System.out.println(
-         "Pokebolas recebidas: " + quantidade
-     );
+        System.out.println(
+            "Pokebolas recebidas: " + quantidade
+        );
 
-     System.out.println(
-         "Estoque atual: " + pokebolas
-     );
+        System.out.println(
+            "Estoque atual: " + pokebolas
+        );
 
-     System.out.println("====================");
+        System.out.println("====================");
 
-     return quantidade;
- }
- 
-//========================================
-//VERIFICAR NECESSIDADE DE REPOSIÇÃO
-//========================================
+        return quantidade;
+    }
 
-public boolean precisaReposicao() {
+    // ========================================
+    // VERIFICAR NECESSIDADE DE REPOSIÇÃO
+    // ========================================
 
-  return pokebolas < LIMITE_REPOSICAO;
-}
+    public boolean precisaReposicao() {
 
+        return pokebolas < LIMITE_REPOSICAO;
+    }
+
+    // ========================================
+    // DEFINIR ESTOQUE (RESTAURAÇÃO DE SAVE)
+    // ========================================
+
+    public void definirPokebolas(int quantidade) {
+
+        this.pokebolas = Math.max(0, quantidade);
+    }
 
     // ========================================
     // REINICIAR INVENTÁRIO
@@ -149,8 +155,4 @@ public boolean precisaReposicao() {
 
         pokebolas = POKEBOLAS_INICIAIS;
     }
-    
-
-
-
 }
