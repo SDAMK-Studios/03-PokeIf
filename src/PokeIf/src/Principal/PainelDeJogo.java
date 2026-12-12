@@ -1,4 +1,3 @@
-
 package Principal;
 
 // ============================================
@@ -25,6 +24,8 @@ import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import javax.swing.Timer;
 
+import Persistencia.SaveDAO;
+
 // ============================================
 // IMPORTAÇÕES DAS ENTIDADES
 // ============================================
@@ -50,7 +51,6 @@ import Pokemon.Golpe;
 import Pokemon.GerenciadorEncontros;
 import Pokemon.Inventario;
 import Pokemon.MenuMochila;
-
 
 // ============================================
 // IMPORTAÇÕES DO SISTEMA DE CAMPANHA
@@ -118,11 +118,15 @@ public class PainelDeJogo extends JPanel {
         new KeyHandler(this);
 
     // ========================================
-    // 5. SISTEMA DE CAMPANHA
+    // 5. SISTEMA DE CAMPANHA E PERSISTÊNCIA
     // ========================================
 
     public Campanha campanha =
         new Campanha();
+
+    public int usuarioId = 1;
+    private boolean inicialSalvo = false;
+    private boolean aguardandoFimEvolucao = false;
 
     // ========================================
     // 6. SISTEMA DE POKÉMON
@@ -130,35 +134,34 @@ public class PainelDeJogo extends JPanel {
 
     public EquipePokemon equipePokemon =
         new EquipePokemon();
-	 // ========================================
-	 // INVENTÁRIO DE FELIPE
-	 // ========================================
-	
-	 public final Inventario inventario =
-	     new Inventario();
-	 
 
-	// ========================================
-	// MENU DA MOCHILA
-	// ========================================
+    // ========================================
+    // INVENTÁRIO DE FELIPE
+    // ========================================
 
-	public final MenuMochila menuMochila =
-	    new MenuMochila(inventario);
+    public final Inventario inventario =
+        new Inventario();
 
+    // ========================================
+    // MENU DA MOCHILA
+    // ========================================
+
+    public final MenuMochila menuMochila =
+        new MenuMochila(inventario);
 
     public TelaBatalha telaBatalha =
         new TelaBatalha();
 
     public TelaEvolucao telaEvolucao =
         new TelaEvolucao();
-    
-	 // ========================================
-	 // SISTEMA DE ENCONTROS SELVAGENS
-	 // ========================================
-	
-	 public final GerenciadorEncontros gerenciadorEncontros =
-	     new GerenciadorEncontros(tileM.mapScale);
-	
+
+    // ========================================
+    // SISTEMA DE ENCONTROS SELVAGENS
+    // ========================================
+
+    public final GerenciadorEncontros gerenciadorEncontros =
+        new GerenciadorEncontros(tileM.mapScale);
+
     private CompletableFuture<Runnable> carregamento;
     private String tituloCarregamento;
     private boolean batalhaSelvagem;
@@ -208,9 +211,10 @@ public class PainelDeJogo extends JPanel {
     public TelaGameOver telaGameOver =
         new TelaGameOver(this);
 
-    // Solicitação de reinício da campanha
+    // Tela Final (Wilson)
     public final TelaFinal telaFinal = new TelaFinal(this);
 
+    // Solicitação de reinício da campanha
     private volatile boolean reiniciarSolicitado = false;
 
     // Chefe aguardando o início da batalha
@@ -236,6 +240,11 @@ public class PainelDeJogo extends JPanel {
     // ========================================
 
     public PainelDeJogo() {
+        this(1);
+    }
+
+    public PainelDeJogo(int usuarioId) {
+        this.usuarioId = usuarioId;
 
         // Define o tamanho da janela
         this.setPreferredSize(
@@ -268,6 +277,19 @@ public class PainelDeJogo extends JPanel {
     public void iniciar() {
         ultimoPasso = System.nanoTime();
         relogio.start();
+    }
+
+    public void parar() {
+        relogio.stop();
+    }
+
+    public boolean podeSalvarAoFechar() {
+        return !estaCarregando()
+            && selecaoPokemon != null
+            && !selecaoPokemon.ativo
+            && !telaGameOver.ativo
+            && equipePokemon != null
+            && equipePokemon.getQuantidade() > 0;
     }
 
     private void atualizarQuadro() {
@@ -304,11 +326,28 @@ public class PainelDeJogo extends JPanel {
         });
     }
 
+    private record InicioCarregado(SelecaoPokemon selecao, SaveDAO.DadosSave save) {}
+
     void carregarIniciais() {
         if (estaCarregando() || selecaoPokemon != null) return;
         EquipePokemon equipe = equipePokemon;
-        carregar("Escolha inicial", () -> new SelecaoPokemon(equipe),
-                selecao -> selecaoPokemon = selecao, () -> selecaoPokemon = null);
+        carregar("Carregando PokéIF", () -> {
+            SaveDAO.DadosSave save = SaveDAO.carregarDadosSave(usuarioId);
+            if (save != null) {
+                SelecaoPokemon selecao = new SelecaoPokemon(save.equipe);
+                selecao.ativo = false;
+                return new InicioCarregado(selecao, save);
+            }
+            return new InicioCarregado(new SelecaoPokemon(equipe), null);
+        }, resultado -> {
+            selecaoPokemon = resultado.selecao();
+            if (resultado.save() != null) {
+                SaveDAO.aplicarSaveNoPainel(resultado.save(), this);
+                inicialSalvo = true;
+            } else {
+                tileM.updateCamera();
+            }
+        }, () -> selecaoPokemon = null);
     }
 
     // ========================================
@@ -335,9 +374,8 @@ public class PainelDeJogo extends JPanel {
 
             return;
         }
-        
 
-	     // ========================================
+        // ========================================
         // Aplicar uma única vez, sem esperar a rede na interface.
         if (estaCarregando()) {
             if (carregamento.isDone()) {
@@ -350,28 +388,41 @@ public class PainelDeJogo extends JPanel {
         }
 
         // ====================================
-	     // 14.1 - SISTEMA DE EVOLUÇÃO UNIVERSAL
-	     // ====================================
-	
-	     if (telaEvolucao.ativo) {
-	
-	         telaEvolucao.update();
-	
-	         return;
-	     }
-	
-	     // Verificar próxima evolução da fila
-	
-	     if (!filaEvolucoes.isEmpty()) {
-	
-	         iniciarProximaEvolucao();
-	
-	         if (telaEvolucao.ativo) {
-	
-	             return;
-	         }
-	     }
+        // 14.1 - SISTEMA DE EVOLUÇÃO UNIVERSAL
+        // ====================================
 
+        if (telaEvolucao.ativo) {
+
+            aguardandoFimEvolucao = true;
+
+            telaEvolucao.update();
+
+            return;
+        }
+
+        // Verificar próxima evolução da fila
+
+        if (!filaEvolucoes.isEmpty()) {
+
+            iniciarProximaEvolucao();
+
+            if (telaEvolucao.ativo) {
+
+                aguardandoFimEvolucao = true;
+
+                return;
+            }
+        }
+
+        // Salva uma única vez após concluir todas as evoluções
+        if (aguardandoFimEvolucao) {
+
+            aguardandoFimEvolucao = false;
+
+            if (!telaGameOver.ativo) {
+                SaveDAO.salvarProgresso(usuarioId, this);
+            }
+        }
 
         // ====================================
         // 14.2 - TELA DE BATALHA
@@ -384,100 +435,105 @@ public class PainelDeJogo extends JPanel {
             return;
         }
 
+        // ========================================
+        // 14.3 - RESULTADO E EVOLUÇÃO DA EQUIPE
+        // V7.10.0
+        // ========================================
 
-     // ========================================
-     // 14.3 - RESULTADO E EVOLUÇÃO DA EQUIPE
-     // V7.10.0
-     // ========================================
+        if (telaBatalha.batalha != null &&
+            !telaBatalha.batalha.ativa) {
 
-     if (telaBatalha.batalha != null &&
-         !telaBatalha.batalha.ativa) {
+            boolean venceu =
+                telaBatalha.batalha.vitoria;
 
-         boolean venceu =
-             telaBatalha.batalha.vitoria;
+            // ====================================
+            // PROCESSAR RESULTADO DA BATALHA
+            // ====================================
 
-         // ====================================
-         // PROCESSAR RESULTADO DA BATALHA
-         // ====================================
+            if (chefeEmBatalha != null) {
 
-         if (chefeEmBatalha != null) {
+                processarResultadoChefe();
 
-             processarResultadoChefe();
+            } else if (batalhaSelvagem) {
 
-         } else if (batalhaSelvagem) {
+                processarResultadoSelvagem(
+                    venceu,
+                    telaBatalha.batalha.fugiu,
+                    telaBatalha.batalha.capturado
+                );
+            }
 
-             processarResultadoSelvagem(
-                 venceu,
-                 telaBatalha.batalha.fugiu,
-                 telaBatalha.batalha.capturado
-             );
-         }
+            // Limpar batalha encerrada
 
-         // Limpar batalha encerrada
+            telaBatalha.batalha = null;
 
-         telaBatalha.batalha = null;
+            // Limpar efeitos temporários da equipe
 
-         // Limpar efeitos temporários da equipe
+            equipePokemon.resetarStatusEquipe();
 
-         equipePokemon.resetarStatusEquipe();
+            // ====================================
+            // IMPEDIR EVOLUÇÕES APÓS WILSON
+            // ====================================
 
-         // ====================================
-         // IMPEDIR EVOLUÇÕES APÓS WILSON
-         // ====================================
+            if (campanha.jogoEncerrado()) {
 
-         if (campanha.jogoEncerrado()) {
+                filaEvolucoes.clear();
 
-             filaEvolucoes.clear();
+                for (Pokemon pokemon :
+                     equipePokemon.getEquipe()) {
 
-             for (Pokemon pokemon :
-                  equipePokemon.getEquipe()) {
+                    pokemon.evolucaoAutomatica = true;
+                }
 
-                 pokemon.evolucaoAutomatica = true;
-             }
+                SaveDAO.salvarProgresso(usuarioId, this);
 
-             limparComandos();
+                limparComandos();
 
-             return;
-         }
+                return;
+            }
 
-         // Impedir evolução durante Game Over
+            // Impedir evolução durante Game Over
 
-         if (telaGameOver.ativo) {
+            if (telaGameOver.ativo) {
 
-             return;
-         }
+                return;
+            }
 
-         // ====================================
-         // VERIFICAR EVOLUÇÕES APÓS A VITÓRIA
-         // ====================================
+            // ====================================
+            // VERIFICAR EVOLUÇÕES APÓS A VITÓRIA
+            // ====================================
 
-         if (venceu) {
+            if (venceu) {
 
-             verificarEvolucoesEquipe();
+                verificarEvolucoesEquipe();
 
-             iniciarProximaEvolucao();
+                iniciarProximaEvolucao();
 
-         } else {
+            } else {
 
-             // Restaurar evolução automática
+                // Restaurar evolução automática
 
-             for (Pokemon pokemon :
-                  equipePokemon.getEquipe()) {
+                for (Pokemon pokemon :
+                     equipePokemon.getEquipe()) {
 
-                 pokemon.evolucaoAutomatica = true;
-             }
-         }
+                    pokemon.evolucaoAutomatica = true;
+                }
+            }
 
-         limparComandos();
+            limparComandos();
 
-         // Aguardar todas as evoluções
+            // Salva UMA única vez ao encerrar a batalha
+            SaveDAO.salvarProgresso(usuarioId, this);
 
-         if (telaEvolucao.ativo) {
+            // Aguardar todas as evoluções
 
-             return;
-         }
-     }
+            if (telaEvolucao.ativo) {
 
+                aguardandoFimEvolucao = true;
+
+                return;
+            }
+        }
 
         // ====================================
         // 14.4 - SELEÇÃO DO POKÉMON INICIAL
@@ -489,6 +545,11 @@ public class PainelDeJogo extends JPanel {
             return;
         }
 
+        if (!inicialSalvo && equipePokemon.getQuantidade() > 0) {
+            inicialSalvo = true;
+            SaveDAO.salvarProgresso(usuarioId, this);
+        }
+
         // ====================================
         // 14.5 - MENU DA EQUIPE
         // ====================================
@@ -497,84 +558,78 @@ public class PainelDeJogo extends JPanel {
 
             return;
         }
-        
 
-	     // ====================================
-	     // 14.5.1 - MENU DA MOCHILA
-	     // ====================================
-	
-	     if (menuMochila.ativo) {
-	
-	         return;
-	     }
+        // ====================================
+        // 14.5.1 - MENU DA MOCHILA
+        // ====================================
 
+        if (menuMochila.ativo) {
 
+            return;
+        }
 
-	  // ====================================
-	  // 14.6 - SISTEMA DE DIÁLOGOS
-	  // V7.10.0 - SISTEMA DE ESCOLHAS
-	  // ====================================
+        // ====================================
+        // 14.6 - SISTEMA DE DIÁLOGOS
+        // V7.10.0 - SISTEMA DE ESCOLHAS
+        // ====================================
 
-	  if (dialogo.ativo) {
+        if (dialogo.ativo) {
 
-	      if (KeyH.interactPressed) {
+            if (KeyH.interactPressed) {
 
-	          KeyH.interactPressed = false;
+                KeyH.interactPressed = false;
 
-	          // Verificar se existe uma escolha
+                // Verificar se existe uma escolha
 
-	          if (dialogo.isModoEscolha()) {
+                if (dialogo.isModoEscolha()) {
 
-	              int escolha =
-	                  dialogo.getOpcaoSelecionada();
+                    int escolha =
+                        dialogo.getOpcaoSelecionada();
 
-	              dialogo.fechar();
+                    dialogo.fechar();
 
-	              processarEscolhaWilson(escolha);
+                    processarEscolhaWilson(escolha);
 
-	              return;
-	          }
+                    return;
+                }
 
-	          // Fechar diálogo comum
+                // Fechar diálogo comum
 
-	          dialogo.fechar();
+                dialogo.fechar();
 
-              if (campanha.jogoEncerrado()) {
-                  limparComandos();
-                  telaFinal.abrir();
-                  return;
-              }
+                if (campanha.jogoEncerrado()) {
+                    limparComandos();
+                    telaFinal.abrir();
+                    return;
+                }
 
-              // Inicia batalha após o diálogo
+                // Inicia batalha após o diálogo
 
-	          if (chefePendente != null) {
+                if (chefePendente != null) {
 
-	              Chefe chefe = chefePendente;
+                    Chefe chefe = chefePendente;
 
-	              chefePendente = null;
+                    chefePendente = null;
 
-	              iniciarBatalhaChefe(chefe);
-	          }
-	      }
+                    iniciarBatalhaChefe(chefe);
+                }
+            }
 
-	      return;
-	  }
- 
+            return;
+        }
 
-	// ========================================
-	// 14.6.1 - ENCERRAMENTO DA CAMPANHA
-	// V7.10.0
-	// ========================================
+        // ========================================
+        // 14.6.1 - ENCERRAMENTO DA CAMPANHA
+        // V7.10.0
+        // ========================================
 
-	if (campanha.jogoEncerrado()) {
+        if (campanha.jogoEncerrado()) {
 
-	    limparComandos();
+            limparComandos();
 
-	    return;
-	}
-   
-	  
-	  
+            return;
+        }
+
         // ====================================
         // 14.8 - SISTEMA DE INTERAÇÕES
         // ====================================
@@ -641,106 +696,106 @@ public class PainelDeJogo extends JPanel {
                 return;
             }
 
+            // ================================
+            // INTERAÇÃO COM NPCs COMUNS
+            // V7.9.0 - REPOSIÇÃO DE POKÉBOLAS
+            // ================================
 
-         // ================================
-         // INTERAÇÃO COM NPCs COMUNS
-         // V7.9.0 - REPOSIÇÃO DE POKÉBOLAS
-         // ================================
+            NPC npc =
+                gerenciadorNPC.buscarNPCProximo();
 
-         NPC npc =
-             gerenciadorNPC.buscarNPCProximo();
+            if (npc != null) {
 
-         if (npc != null) {
+                String mensagem = npc.getDialogo();
 
-             String mensagem = npc.getDialogo();
+                // =================================
+                // TIO DA RECEPÇÃO
+                // =================================
 
-             // =================================
-             // TIO DA RECEPÇÃO
-             // =================================
+                if (npc == tioRecepcao) {
+                    if (campanha.isCatracaLiberada()) {
+                        mensagem += "\n" + Campanha.LEMBRETE_CATRACA;
+                    }
 
-             if (npc == tioRecepcao) {
-                 if (campanha.isCatracaLiberada()) {
-                     mensagem += "\n" + Campanha.LEMBRETE_CATRACA;
-                 }
+                    // Repor estoque até cinco Pokébolas
 
-                 // Repor estoque até cinco Pokébolas
+                    int recebidas =
+                        inventario.reporPokebolas();
 
-                 int recebidas =
-                     inventario.reporPokebolas();
+                    if (recebidas > 0) {
+                        SaveDAO.salvarProgresso(usuarioId, this);
+                    }
 
-                 // Acrescentar diálogo de reposição
+                    // Acrescentar diálogo de reposição
 
-                 mensagem +=
-                     npc.getDialogoReposicao(recebidas);
+                    mensagem +=
+                        npc.getDialogoReposicao(recebidas);
 
-                 System.out.println("====================");
+                    System.out.println("====================");
 
-                 System.out.println(
-                     "INTERACAO COM TIO DA RECEPCAO"
-                 );
+                    System.out.println(
+                        "INTERACAO COM TIO DA RECEPCAO"
+                    );
 
-                 System.out.println(
-                     "Pokebolas recebidas: "
-                     + recebidas
-                 );
+                    System.out.println(
+                        "Pokebolas recebidas: "
+                        + recebidas
+                    );
 
-                 System.out.println(
-                     "Estoque atual: "
-                     + inventario.getPokebolas()
-                 );
+                    System.out.println(
+                        "Estoque atual: "
+                        + inventario.getPokebolas()
+                    );
 
-                 System.out.println("====================");
-             }
+                    System.out.println("====================");
+                }
 
-             // Exibir diálogo do NPC
+                // Exibir diálogo do NPC
 
-             dialogo.abrir(
-                 npc.nome,
-                 mensagem
-             );
+                dialogo.abrir(
+                    npc.nome,
+                    mensagem
+                );
 
-             limparComandos();
+                limparComandos();
 
-             return;
-         }
-         
+                return;
+            }
         }
 
+        // ========================================
+        // 14.9 - ATUALIZAÇÃO DO JOGADOR
+        // ========================================
 
-		     // ========================================
-		     // 14.9 - ATUALIZAÇÃO DO JOGADOR
-		     // ========================================
-		
-		     // Guardar posição anterior
-		
-		     int xAnterior = player.worldX;
-		     int yAnterior = player.worldY;
-		
-		     // Atualizar movimentação
-		
-		     player.update();
-		
-		     // Calcular deslocamento real
-		
-		     int deslocamentoX =
-		         player.worldX - xAnterior;
-		
-		     int deslocamentoY =
-		         player.worldY - yAnterior;
-		
-		     // Verificar encontros selvagens
-		
-		     if (!dialogo.ativo &&
-		         verificarEncontroSelvagem(
-		             deslocamentoX,
-		             deslocamentoY
-		         )) {
-		
-		         tileM.updateCamera();
-		
-		         return;
-		     }
+        // Guardar posição anterior
 
+        int xAnterior = player.worldX;
+        int yAnterior = player.worldY;
+
+        // Atualizar movimentação
+
+        player.update();
+
+        // Calcular deslocamento real
+
+        int deslocamentoX =
+            player.worldX - xAnterior;
+
+        int deslocamentoY =
+            player.worldY - yAnterior;
+
+        // Verificar encontros selvagens
+
+        if (!dialogo.ativo &&
+            verificarEncontroSelvagem(
+                deslocamentoX,
+                deslocamentoY
+            )) {
+
+            tileM.updateCamera();
+
+            return;
+        }
 
         // ====================================
         // 14.10 - TRANSIÇÕES AUTOMÁTICAS
@@ -812,60 +867,57 @@ public class PainelDeJogo extends JPanel {
             telaFinal.draw(g2, screenWidth, screenHeight);
             return;
         }
-        
 
-     // ========================================
-     // TELA DE CARREGAMENTO
-     // ========================================
+        // ========================================
+        // TELA DE CARREGAMENTO
+        // ========================================
 
-     if (estaCarregando()) {
+        if (estaCarregando()) {
 
-         g2.setColor(new Color(30, 16, 48));
+            g2.setColor(new Color(30, 16, 48));
 
-         g2.fillRect(
-             0, 0,
-             screenWidth, screenHeight
-         );
+            g2.fillRect(
+                0, 0,
+                screenWidth, screenHeight
+            );
 
-         g2.setColor(new Color(190, 145, 255));
+            g2.setColor(new Color(190, 145, 255));
 
-         g2.setFont(
-             g2.getFont().deriveFont(30f)
-         );
+            g2.setFont(
+                g2.getFont().deriveFont(30f)
+            );
 
-         String titulo = tituloCarregamento;
+            String titulo = tituloCarregamento;
 
-         int larguraTitulo =
-             g2.getFontMetrics().stringWidth(titulo);
+            int larguraTitulo =
+                g2.getFontMetrics().stringWidth(titulo);
 
-         g2.drawString(
-             titulo,
-             (screenWidth - larguraTitulo) / 2,
-             screenHeight / 2 - 20
-         );
+            g2.drawString(
+                titulo,
+                (screenWidth - larguraTitulo) / 2,
+                screenHeight / 2 - 20
+            );
 
-         g2.setColor(Color.WHITE);
+            g2.setColor(Color.WHITE);
 
-         g2.setFont(
-             g2.getFont().deriveFont(18f)
-         );
+            g2.setFont(
+                g2.getFont().deriveFont(18f)
+            );
 
-         String mensagem =
-             "Carregando dados da PokéAPI...";
+            String mensagem =
+                "Carregando dados da PokéAPI...";
 
-         int larguraMensagem =
-             g2.getFontMetrics().stringWidth(mensagem);
+            int larguraMensagem =
+                g2.getFontMetrics().stringWidth(mensagem);
 
-         g2.drawString(
-             mensagem,
-             (screenWidth - larguraMensagem) / 2,
-             screenHeight / 2 + 25
-         );
+            g2.drawString(
+                mensagem,
+                (screenWidth - larguraMensagem) / 2,
+                screenHeight / 2 + 25
+            );
 
-
-         return;
-     }
-
+            return;
+        }
 
         // ====================================
         // 15.0 - GAME OVER
@@ -878,7 +930,6 @@ public class PainelDeJogo extends JPanel {
                 screenWidth,
                 screenHeight
             );
-
 
             return;
         }
@@ -895,7 +946,6 @@ public class PainelDeJogo extends JPanel {
                 screenHeight
             );
 
-
             return;
         }
 
@@ -910,7 +960,6 @@ public class PainelDeJogo extends JPanel {
                 screenWidth,
                 screenHeight
             );
-
 
             return;
         }
@@ -939,37 +988,35 @@ public class PainelDeJogo extends JPanel {
                 screenHeight
             );
 
+        // ========================================
+        // 15.5 - MENU DA EQUIPE
+        // ========================================
 
-         // ========================================
-         // 15.5 - MENU DA EQUIPE
-         // ========================================
+        } else if (menuPokemon.ativo) {
 
-         } else if (menuPokemon.ativo) {
+            menuPokemon.draw(
+                g2,
+                screenWidth,
+                screenHeight
+            );
 
-             menuPokemon.draw(
-                 g2,
-                 screenWidth,
-                 screenHeight
-             );
+        // ========================================
+        // 15.5.1 - MENU DA MOCHILA
+        // ========================================
 
-         // ========================================
-         // 15.5.1 - MENU DA MOCHILA
-         // ========================================
+        } else if (menuMochila.ativo) {
 
-         } else if (menuMochila.ativo) {
+            menuMochila.draw(
+                g2,
+                screenWidth,
+                screenHeight
+            );
 
-             menuMochila.draw(
-                 g2,
-                 screenWidth,
-                 screenHeight
-             );
+        // ========================================
+        // 15.6 - EXPLORAÇÃO NORMAL
+        // ========================================
 
-         // ========================================
-         // 15.6 - EXPLORAÇÃO NORMAL
-         // ========================================
-
-         } else {
-
+        } else {
 
             // Desenha o mapa
             tileM.draw(g2);
@@ -990,10 +1037,7 @@ public class PainelDeJogo extends JPanel {
             // Desenha os diálogos
             dialogo.draw(g2);
         }
-
     }
-
-   
 
     // ========================================
     // 17. CARREGAMENTO DOS CHEFES
@@ -1056,28 +1100,26 @@ public class PainelDeJogo extends JPanel {
             768,
             96
         );
-        
 
-     // ====================================
-     // 17.5 - WILSON
-     // CHEFE SECRETO - V7.10.0
-     // ====================================
+        // ====================================
+        // 17.5 - WILSON
+        // CHEFE SECRETO - V7.10.0
+        // ====================================
 
-     // Obter Wilson separadamente
+        // Obter Wilson separadamente
 
-     Chefe wilson = campanha
-         .getGerenciadorChefes()
-         .getWilson();
+        Chefe wilson = campanha
+            .getGerenciadorChefes()
+            .getWilson();
 
-     // Adicionar Wilson ao laboratorio
+        // Adicionar Wilson ao laboratorio
 
-     gerenciadorNPCChefes.adicionarChefe(
-         wilson,
-         4,
-         360,
-         864
-     );
-
+        gerenciadorNPCChefes.adicionarChefe(
+            wilson,
+            4,
+            360,
+            864
+        );
 
         // ====================================
         // RESULTADO DO CARREGAMENTO
@@ -1127,88 +1169,86 @@ public class PainelDeJogo extends JPanel {
         chefePendente = null;
 
         limparComandos();
-        
 
-     // ========================================
-     // 18.0 - INTERAÇÃO COM WILSON
-     // V7.10.0
-     // ========================================
+        // ========================================
+        // 18.0 - INTERAÇÃO COM WILSON
+        // V7.10.0
+        // ========================================
 
-     if (chefe == campanha.getGerenciadorChefes()
-                          .getWilson()) {
+        if (chefe == campanha.getGerenciadorChefes()
+                             .getWilson()) {
 
-         interagirComWilson(chefe);
+            interagirComWilson(chefe);
 
-         return;
-     }
+            return;
+        }
 
+        // ========================================
+        // 18.1 - CHEFE JÁ DERROTADO
+        // ========================================
 
+        if (chefe.foiDerrotado()) {
 
-     // ========================================
-     // 18.1 - CHEFE JÁ DERROTADO
-     // ========================================
+            // ====================================
+            // IGOR PAIN - TREINAMENTO
+            // ====================================
 
-     if (chefe.foiDerrotado()) {
+            if (chefe.ordem == 1) {
 
-         // ====================================
-         // IGOR PAIN - TREINAMENTO
-         // ====================================
+                chefePendente = chefe;
 
-         if (chefe.ordem == 1) {
+                dialogo.abrir(
+                    chefe.nome,
+                    Campanha.LEMBRETE_CATRACA + "\n"
+                    + "Quer recuperar sua equipe e treinar, Felipe?\n"
+                    + "E para treinar ou Esc para voltar ao mapa."
+                );
 
-             chefePendente = chefe;
+            // ====================================
+            // GODTHEUS - RECUPERAÇÃO
+            // ====================================
 
-             dialogo.abrir(
-                 chefe.nome,
-                 Campanha.LEMBRETE_CATRACA + "\n"
-                 + "Quer recuperar sua equipe e treinar, Felipe?\n"
-                 + "E para treinar ou Esc para voltar ao mapa."
-             );
+            } else if (chefe.ordem == 2 &&
+                       campanha.isRecuperacaoLiberada()) {
 
-         // ====================================
-         // GODTHEUS - RECUPERAÇÃO
-         // ====================================
+                Pokemon jogador =
+                    equipePokemon.getPokemonPrincipal();
 
-         } else if (chefe.ordem == 2 &&
-                    campanha.isRecuperacaoLiberada()) {
+                if (jogador != null) {
 
-             Pokemon jogador =
-                 equipePokemon.getPokemonPrincipal();
+                    // Recupera toda a equipe
+                    equipePokemon.recuperarEquipe();
+                    SaveDAO.salvarProgresso(usuarioId, this);
 
-             if (jogador != null) {
+                    dialogo.abrir(
+                        chefe.nome,
+                        "Ola, Felipe!\n"
+                        + "Recuperei completamente seu Pokemon!\n"
+                        + "Sempre que precisar, volte aqui."
+                    );
 
-            	// Recupera toda a equipe
-            	 equipePokemon.recuperarEquipe();
+                    System.out.println("====================");
+                    System.out.println("RECUPERACAO COM GODTHEUS");
+                    System.out.println("HP: " + jogador.hpAtual
+                        + "/" + jogador.hpMaximo);
+                    System.out.println("PP completamente restaurados!");
+                    System.out.println("====================");
+                }
 
-                 dialogo.abrir(
-                     chefe.nome,
-                     "Ola, Felipe!\n"
-                     + "Recuperei completamente seu Pokemon!\n"
-                     + "Sempre que precisar, volte aqui."
-                 );
+            // ====================================
+            // DEMAIS CHEFES DERROTADOS
+            // ====================================
 
-                 System.out.println("====================");
-                 System.out.println("RECUPERACAO COM GODTHEUS");
-                 System.out.println("HP: " + jogador.hpAtual
-                     + "/" + jogador.hpMaximo);
-                 System.out.println("PP completamente restaurados!");
-                 System.out.println("====================");
-             }
+            } else {
 
-         // ====================================
-         // DEMAIS CHEFES DERROTADOS
-         // ====================================
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoVitoria
+                );
+            }
 
-         } else {
-
-             dialogo.abrir(
-                 chefe.nome,
-                 chefe.dialogoVitoria
-             );
-         }
-
-         return;
-     }
+            return;
+        }
 
         // ====================================
         // 18.2 - CHEFE BLOQUEADO
@@ -1241,431 +1281,422 @@ public class PainelDeJogo extends JPanel {
         );
     }
 
-    
-    
-      
+    // ========================================
+    // 18.4 - INTERAÇÃO COM WILSON
+    // ========================================
 
- // ========================================
- // 18.4 - INTERAÇÃO COM WILSON
- // ========================================
+    private void interagirComWilson(Chefe wilson) {
 
- private void interagirComWilson(Chefe wilson) {
+        limparComandos();
 
-     limparComandos();
+        chefePendente = null;
 
-     chefePendente = null;
+        // Verificar se o jogo já terminou
 
-     // Verificar se o jogo já terminou
+        if (campanha.jogoEncerrado()) {
 
-     if (campanha.jogoEncerrado()) {
+            return;
+        }
 
-         return;
-     }
+        // Exigir a vitória contra Oger
 
-     // Exigir a vitória contra Oger
+        if (!campanha.isWilsonLiberado()) {
 
-     if (!campanha.isWilsonLiberado()) {
+            dialogo.abrir(
+                wilson.nome,
+                wilson.dialogoBloqueado
+            );
 
-         dialogo.abrir(
-             wilson.nome,
-             wilson.dialogoBloqueado
-         );
+            return;
+        }
 
-         return;
-     }
+        // Abrir menu de escolha
 
-     // Abrir menu de escolha
+        dialogo.abrirEscolha(
+            wilson.nome,
+            wilson.dialogoInicial
+            + "\nVocê aceita o desafio?"
+        );
 
-     dialogo.abrirEscolha(
-         wilson.nome,
-         wilson.dialogoInicial
-         + "\nVocê aceita o desafio?"
-     );
+        System.out.println("====================");
+        System.out.println("DESAFIO DE WILSON");
+        System.out.println("Aguardando escolha...");
+        System.out.println("====================");
+    }
 
-     System.out.println("====================");
-     System.out.println("DESAFIO DE WILSON");
-     System.out.println("Aguardando escolha...");
-     System.out.println("====================");
- }
- 
- 
+    // ========================================
+    // 18.5 - PROCESSAR ESCOLHA DE WILSON
+    // V7.10.0
+    // ========================================
 
+    private void processarEscolhaWilson(int escolha) {
 
-//========================================
-//18.5 - PROCESSAR ESCOLHA DE WILSON
-//V7.10.0
-//========================================
+        limparComandos();
 
-private void processarEscolhaWilson(int escolha) {
+        if (!campanha.isWilsonLiberado()) {
 
-  limparComandos();
+            return;
+        }
 
-  if (!campanha.isWilsonLiberado()) {
+        Chefe wilson = campanha
+            .getGerenciadorChefes()
+            .getWilson();
 
-      return;
-  }
+        // ====================================
+        // SIM - ACEITAR DESAFIO
+        // ====================================
 
-  Chefe wilson = campanha
-      .getGerenciadorChefes()
-      .getWilson();
+        if (escolha == 0) {
 
-  // ====================================
-  // SIM - ACEITAR DESAFIO
-  // ====================================
+            chefePendente = wilson;
 
-  if (escolha == 0) {
+            dialogo.abrir(
+                wilson.nome,
+                "Excelente, Felipe!\n"
+                + "Vamos para nossa última batalha!\n"
+                + "Pressione E para começar!"
+            );
 
-      chefePendente = wilson;
+            System.out.println("====================");
+            System.out.println("DESAFIO ACEITO!");
+            System.out.println("Felipe VS Wilson");
+            System.out.println("====================");
 
-      dialogo.abrir(
-          wilson.nome,
-          "Excelente, Felipe!\n"
-          + "Vamos para nossa última batalha!\n"
-          + "Pressione E para começar!"
-      );
+        // ====================================
+        // NÃO - RECUSAR DESAFIO
+        // ====================================
 
-      System.out.println("====================");
-      System.out.println("DESAFIO ACEITO!");
-      System.out.println("Felipe VS Wilson");
-      System.out.println("====================");
+        } else if (escolha == 1) {
 
-  // ====================================
-  // NÃO - RECUSAR DESAFIO
-  // ====================================
+            chefePendente = null;
 
-  } else if (escolha == 1) {
+            // Registrar encerramento da campanha
 
-      chefePendente = null;
+            campanha.recusarDesafioWilson();
+            SaveDAO.salvarProgresso(usuarioId, this);
 
-      // Registrar encerramento da campanha
+            // Último diálogo de Wilson
 
-      campanha.recusarDesafioWilson();
+            dialogo.abrir(
+                wilson.nome,
+                "Tudo bem, Felipe!\n"
+                + "Agora vá se sentar.\n"
+                + "Vamos começar a aula!"
+            );
 
-      // Último diálogo de Wilson
-
-      dialogo.abrir(
-          wilson.nome,
-          "Tudo bem, Felipe!\n"
-          + "Agora vá se sentar.\n"
-          + "Vamos começar a aula!"
-      );
-
-      limparComandos();
-  }
-}
-
- // ========================================
- // 19. INICIAR BATALHA CONTRA CHEFE
- // V7.5.0 - BATALHA ENTRE EQUIPES
- // ========================================
-
- private void iniciarBatalhaChefe(Chefe chefe) {
-
-     if (chefe == null ||
-         telaGameOver.ativo ||
-         telaBatalha.ativo ||
-         telaEvolucao.ativo ||
-         telaBatalha.batalha != null) {
-
-         return;
-     }
-
-     // ====================================
-     // 19.1 - IDENTIFICAR TREINAMENTO
-     // ====================================
-
-     boolean treinamento =
-         chefe.ordem == 1 &&
-         chefe.foiDerrotado();
-     
-  // Identificar batalha secreta
-
-     boolean desafioWilson =
-         chefe == campanha.getGerenciadorChefes()
-                          .getWilson();
-
-
-  // Verificar disponibilidade de Wilson
-
-	  if (desafioWilson) {
-	
-	      if (!campanha.isWilsonLiberado()) {
-	
-	          return;
-	      }
-	
-	  } else if (!treinamento &&
-	      !campanha.getGerenciadorChefes()
-	          .podeEnfrentar(chefe)) {
-	
-	      return;
-	  }
-	
-
-     Pokemon jogador =
-         equipePokemon.getPokemonAtivo();
-
-     if (jogador == null) {
-
-         return;
-     }
-
-     // ====================================
-     // 19.2 - VERIFICAR EQUIPE DISPONÍVEL
-     // ====================================
-
-     if (!treinamento &&
-         jogador.estaDerrotado()) {
-
-         int indice =
-             equipePokemon.buscarProximoDisponivel();
-
-         if (indice == -1) {
-
-             dialogo.abrir(
-                 chefe.nome,
-                 "Sua equipe esta sem energia!\n"
-                 + "Recupere seus Pokemon antes de batalhar."
-             );
-
-             return;
-         }
-
-         if (!equipePokemon.trocarPokemon(indice)) {
+            limparComandos();
+        }
+    }
 
-             return;
-         }
-
-     }
+    // ========================================
+    // 19. INICIAR BATALHA CONTRA CHEFE
+    // V7.5.0 - BATALHA ENTRE EQUIPES
+    // ========================================
 
-     Pokemon inicial = equipePokemon.getPokemonPrincipal();
-     if (!treinamento && chefe.ordem == 1) {
-         campanha.getGerenciadorChefes().configurarIgorAdaptavel(inicial);
-     }
+    private void iniciarBatalhaChefe(Chefe chefe) {
+
+        if (chefe == null ||
+            telaGameOver.ativo ||
+            telaBatalha.ativo ||
+            telaEvolucao.ativo ||
+            telaBatalha.batalha != null) {
+
+            return;
+        }
+
+        // ====================================
+        // 19.1 - IDENTIFICAR TREINAMENTO
+        // ====================================
+
+        boolean treinamento =
+            chefe.ordem == 1 &&
+            chefe.foiDerrotado();
+
+        // Identificar batalha secreta
 
-     int nivel = jogador.nivel;
-     String especial = chefe.ordem == 2 ? nomeGolpeEspecial(inicial) : null;
-     carregar(treinamento ? "Treino com Igor Pain" : "Desafio de " + chefe.nome, () -> {
-         if (treinamento) {
-             Pokemon adversario = PokemonAPI.carregarPokemonChefe(chefe);
-             adversario.definirNivel(nivel);
-             return new DadosBatalha(List.of(adversario), null);
-         }
-         // Preparar inclusive a recompensa antes de avançar a campanha.
-         return new DadosBatalha(PokemonAPI.carregarEquipeChefe(chefe),
-                 especial == null ? null : PokemonAPI.buscarGolpe(especial));
-     }, dados -> {
-         if (treinamento) {
-             equipePokemon.recuperarEquipe();
-             telaBatalha.iniciar(equipePokemon, dados.adversarios().get(0));
-             telaBatalha.batalha.definirMultiplicadorExperiencia(100);
-         } else {
-             telaBatalha.iniciar(equipePokemon, dados.adversarios());
-             telaBatalha.batalha.definirNivelRecompensa(chefe.nivelRecompensa);
-         }
-         golpeEspecial = dados.especial();
-         telaBatalha.batalha.definirInventario(inventario);
-         chefeEmBatalha = chefe;
-     }, () -> dialogo.abrir(chefe.nome,
-             "Não foi possível iniciar a batalha.\nVerifique a conexão e fale comigo novamente."));
- }
+        boolean desafioWilson =
+            chefe == campanha.getGerenciadorChefes()
+                             .getWilson();
 
- private record DadosBatalha(List<Pokemon> adversarios, Golpe especial) {}
+        // Verificar disponibilidade de Wilson
+
+        if (desafioWilson) {
 
-//========================================
-//20. PROCESSAR RESULTADO CONTRA CHEFE
-//V7.10.0
-//========================================
+            if (!campanha.isWilsonLiberado()) {
 
-private void processarResultadoChefe() {
+                return;
+            }
 
-  if (chefeEmBatalha == null ||
-      telaBatalha.batalha == null) {
+        } else if (!treinamento &&
+            !campanha.getGerenciadorChefes()
+                .podeEnfrentar(chefe)) {
 
-      return;
-  }
+            return;
+        }
 
-  Chefe chefe = chefeEmBatalha;
-  Golpe premio = golpeEspecial;
-  golpeEspecial = null;
+        Pokemon jogador =
+            equipePokemon.getPokemonAtivo();
 
-  Pokemon jogador =
-      telaBatalha.batalha.jogador;
+        if (jogador == null) {
 
-  // Impede processamento duplicado
+            return;
+        }
 
-  chefeEmBatalha = null;
+        // ====================================
+        // 19.2 - VERIFICAR EQUIPE DISPONÍVEL
+        // ====================================
 
-  jogador.resetarStatusBatalha();
+        if (!treinamento &&
+            jogador.estaDerrotado()) {
 
-  // ========================================
-  // 20.0 - RESULTADO CONTRA WILSON
-  // ========================================
+            int indice =
+                equipePokemon.buscarProximoDisponivel();
 
-  if (chefe == campanha.getGerenciadorChefes()
-                       .getWilson()) {
+            if (indice == -1) {
 
-      // ====================================
-      // VITÓRIA CONTRA WILSON
-      // ====================================
+                dialogo.abrir(
+                    chefe.nome,
+                    "Sua equipe esta sem energia!\n"
+                    + "Recupere seus Pokemon antes de batalhar."
+                );
 
-      if (telaBatalha.batalha.vitoria) {
+                return;
+            }
 
-          Pokemon mewtwo =
-              telaBatalha.batalha.adversario;
+            if (!equipePokemon.trocarPokemon(indice)) {
 
-          // Registrar vitória e recompensa
+                return;
+            }
+        }
 
-          campanha.registrarVitoriaWilson(mewtwo);
+        Pokemon inicial = equipePokemon.getPokemonPrincipal();
+        if (!treinamento && chefe.ordem == 1) {
+            campanha.getGerenciadorChefes().configurarIgorAdaptavel(inicial);
+        }
 
-          dialogo.abrir(
-              chefe.nome,
-              chefe.dialogoVitoria
-          );
+        int nivel = jogador.nivel;
+        String especial = chefe.ordem == 2 ? nomeGolpeEspecial(inicial) : null;
+        carregar(treinamento ? "Treino com Igor Pain" : "Desafio de " + chefe.nome, () -> {
+            if (treinamento) {
+                Pokemon adversario = PokemonAPI.carregarPokemonChefe(chefe);
+                adversario.definirNivel(nivel);
+                return new DadosBatalha(List.of(adversario), null);
+            }
+            // Preparar inclusive a recompensa antes de avançar a campanha.
+            return new DadosBatalha(PokemonAPI.carregarEquipeChefe(chefe),
+                    especial == null ? null : PokemonAPI.buscarGolpe(especial));
+        }, dados -> {
+            if (treinamento) {
+                equipePokemon.recuperarEquipe();
+                telaBatalha.iniciar(equipePokemon, dados.adversarios().get(0));
+                telaBatalha.batalha.definirMultiplicadorExperiencia(100);
+            } else {
+                telaBatalha.iniciar(equipePokemon, dados.adversarios());
+                telaBatalha.batalha.definirNivelRecompensa(chefe.nivelRecompensa);
+            }
+            golpeEspecial = dados.especial();
+            telaBatalha.batalha.definirInventario(inventario);
+            chefeEmBatalha = chefe;
+        }, () -> dialogo.abrir(chefe.nome,
+                "Não foi possível iniciar a batalha.\nVerifique a conexão e fale comigo novamente."));
+    }
 
-      // ====================================
-      // DERROTA CONTRA WILSON
-      // ====================================
+    private record DadosBatalha(List<Pokemon> adversarios, Golpe especial) {}
 
-      } else {
+    // ========================================
+    // 20. PROCESSAR RESULTADO CONTRA CHEFE
+    // V7.10.0
+    // ========================================
 
-          campanha.registrarDerrotaWilson();
+    private void processarResultadoChefe() {
 
-          dialogo.abrir(
-              chefe.nome,
-              chefe.dialogoDerrota
-          );
-      }
+        if (chefeEmBatalha == null ||
+            telaBatalha.batalha == null) {
 
-      limparComandos();
+            return;
+        }
 
-      return;
-  }
+        Chefe chefe = chefeEmBatalha;
+        Golpe premio = golpeEspecial;
+        golpeEspecial = null;
 
-  // ========================================
-  // RECUPERAÇÃO APÓS TREINAMENTO
-  // ========================================
+        Pokemon jogador =
+            telaBatalha.batalha.jogador;
 
-  if (chefe.ordem == 1 && chefe.foiDerrotado()) {
+        // Impede processamento duplicado
 
-      equipePokemon.recuperarEquipe();
+        chefeEmBatalha = null;
 
-      System.out.println(
-          "HP e PP recuperados apos treinamento!"
-      );
-  }
+        jogador.resetarStatusBatalha();
 
-  // ========================================
-  // 20.1 - VITÓRIA CONTRA O CHEFE
-  // ========================================
+        // ========================================
+        // 20.0 - RESULTADO CONTRA WILSON
+        // ========================================
 
-  if (telaBatalha.batalha.vitoria) {
+        if (chefe == campanha.getGerenciadorChefes()
+                             .getWilson()) {
 
-      boolean primeiraVitoria =
-          !chefe.foiDerrotado();
+            // ====================================
+            // VITÓRIA CONTRA WILSON
+            // ====================================
 
-      if (primeiraVitoria) {
+            if (telaBatalha.batalha.vitoria) {
 
-          // Registrar vitória na campanha
+                Pokemon mewtwo =
+                    telaBatalha.batalha.adversario;
 
-          campanha.registrarVitoria(chefe);
+                // Registrar vitória e recompensa
 
-          // Restaurar também os integrantes que não encerraram a batalha.
-          equipePokemon.recuperarEquipe();
+                campanha.registrarVitoriaWilson(mewtwo);
 
-          // ================================
-          // RECOMPENSA ESPECIAL DE GODTHEUS
-          // ================================
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoVitoria
+                );
 
-          String mensagemVitoria =
-              chefe.dialogoVitoria;
+            // ====================================
+            // DERROTA CONTRA WILSON
+            // ====================================
 
-          if (chefe.ordem == 2) {
+            } else {
 
-              mensagemVitoria += aprenderGolpeEspecial(equipePokemon.getPokemonPrincipal(), premio);
-          }
+                campanha.registrarDerrotaWilson();
 
-          // Exibir diálogo de vitória
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoDerrota
+                );
+            }
 
-          dialogo.abrir(
-              chefe.nome,
-              mensagemVitoria
-          );
+            limparComandos();
 
-      } else {
+            return;
+        }
 
-          // Vitória durante treinamento
+        // ========================================
+        // RECUPERAÇÃO APÓS TREINAMENTO
+        // ========================================
 
-          dialogo.abrir(
-              chefe.nome,
-              "Excelente treinamento, Felipe!\n"
-              + "Recuperei completamente seu Pokemon!\n"
-              + "Continue fortalecendo sua equipe!"
-          );
-      }
+        if (chefe.ordem == 1 && chefe.foiDerrotado()) {
 
-      System.out.println(
-          "Objetivo atual: "
-          + campanha.getObjetivoAtual()
-      );
+            equipePokemon.recuperarEquipe();
 
-  // ========================================
-  // 20.2 - DERROTA CONTRA O CHEFE
-  // ========================================
+            System.out.println(
+                "HP e PP recuperados apos treinamento!"
+            );
+        }
 
-  } else {
+        // ========================================
+        // 20.1 - VITÓRIA CONTRA O CHEFE
+        // ========================================
 
-      // ====================================
-      // GAME OVER CONTRA IGOR PAIN
-      // ====================================
+        if (telaBatalha.batalha.vitoria) {
 
-      if (chefe.ordem == 1 &&
-          !chefe.foiDerrotado()) {
+            boolean primeiraVitoria =
+                !chefe.foiDerrotado();
 
-          dialogo.fechar();
+            if (primeiraVitoria) {
 
-          chefePendente = null;
+                // Registrar vitória na campanha
 
-          limparComandos();
+                campanha.registrarVitoria(chefe);
 
-          telaGameOver.abrir();
+                // Restaurar também os integrantes que não encerraram a batalha.
+                equipePokemon.recuperarEquipe();
 
-      // ====================================
-      // DERROTA DURANTE TREINAMENTO
-      // ====================================
+                // ================================
+                // RECOMPENSA ESPECIAL DE GODTHEUS
+                // ================================
 
-      } else if (chefe.ordem == 1 &&
-                 chefe.foiDerrotado()) {
+                String mensagemVitoria =
+                    chefe.dialogoVitoria;
 
-          dialogo.abrir(
-              chefe.nome,
-              "Ainda precisamos treinar mais, Felipe!\n"
-              + "Volte a falar comigo para tentar novamente."
-          );
+                if (chefe.ordem == 2) {
 
-      // ====================================
-      // DERROTA CONTRA OUTROS CHEFES
-      // ====================================
+                    mensagemVitoria += aprenderGolpeEspecial(equipePokemon.getPokemonPrincipal(), premio);
+                }
 
-      } else {
+                // Exibir diálogo de vitória
 
-          dialogo.abrir(
-              chefe.nome,
-              chefe.dialogoDerrota
-              + "\nVolte para treinar com Igor Pain!"
-          );
-      }
-  }
+                dialogo.abrir(
+                    chefe.nome,
+                    mensagemVitoria
+                );
 
-  // Restabelecer evolução automática
+            } else {
 
-  if (!jogador.evolucaoPendente) {
+                // Vitória durante treinamento
 
-      jogador.evolucaoAutomatica = true;
-  }
+                dialogo.abrir(
+                    chefe.nome,
+                    "Excelente treinamento, Felipe!\n"
+                    + "Recuperei completamente seu Pokemon!\n"
+                    + "Continue fortalecendo sua equipe!"
+                );
+            }
 
-  limparComandos();
-}
+            System.out.println(
+                "Objetivo atual: "
+                + campanha.getObjetivoAtual()
+            );
+
+        // ========================================
+        // 20.2 - DERROTA CONTRA O CHEFE
+        // ========================================
+
+        } else {
+
+            // ====================================
+            // GAME OVER CONTRA IGOR PAIN
+            // ====================================
+
+            if (chefe.ordem == 1 &&
+                !chefe.foiDerrotado()) {
+
+                dialogo.fechar();
+
+                chefePendente = null;
+
+                limparComandos();
+
+                telaGameOver.abrir();
+
+            // ====================================
+            // DERROTA DURANTE TREINAMENTO
+            // ====================================
+
+            } else if (chefe.ordem == 1 &&
+                       chefe.foiDerrotado()) {
+
+                dialogo.abrir(
+                    chefe.nome,
+                    "Ainda precisamos treinar mais, Felipe!\n"
+                    + "Volte a falar comigo para tentar novamente."
+                );
+
+            // ====================================
+            // DERROTA CONTRA OUTROS CHEFES
+            // ====================================
+
+            } else {
+
+                dialogo.abrir(
+                    chefe.nome,
+                    chefe.dialogoDerrota
+                    + "\nVolte para treinar com Igor Pain!"
+                );
+            }
+        }
+
+        // Restabelecer evolução automática
+
+        if (!jogador.evolucaoPendente) {
+
+            jogador.evolucaoAutomatica = true;
+        }
+
+        limparComandos();
+    }
 
     // ========================================
     // 21. SOLICITAR REINÍCIO DA CAMPANHA
@@ -1698,20 +1729,25 @@ private void processarResultadoChefe() {
 
         telaFinal.fechar();
         campanha = new Campanha();
-        
-     // Restaurar as cinco Pokébolas iniciais
+
+        // Restaurar as cinco Pokébolas iniciais
 
         inventario.reiniciar();
-        
-     // Fechar mochila da campanha anterior
+
+        // Fechar mochila da campanha anterior
 
         menuMochila.fechar();
 
         chefePendente = null;
 
         chefeEmBatalha = null;
-          
-     // Reiniciar encontros selvagens
+
+        // Resetar persistência no MySQL
+        inicialSalvo = false;
+        aguardandoFimEvolucao = false;
+        SaveDAO.resetarProgresso(usuarioId);
+
+        // Reiniciar encontros selvagens
 
         gerenciadorEncontros.reiniciar();
 
@@ -1723,11 +1759,11 @@ private void processarResultadoChefe() {
         // ====================================
         // 22.3 - REINICIAR EQUIPE POKÉMON
         // ====================================
-          
+
         // Limpar evoluções da campanha anterior
 
-        filaEvolucoes.clear();  
-        
+        filaEvolucoes.clear();
+
         equipePokemon = new EquipePokemon();
 
         menuPokemon =
@@ -1793,8 +1829,6 @@ private void processarResultadoChefe() {
         telaGameOver.fechar();
 
         requestFocusInWindow();
-
-
     }
 
     // ========================================
@@ -1812,399 +1846,394 @@ private void processarResultadoChefe() {
         KeyH.rightPressed = false;
 
         KeyH.interactPressed = false;
-
     }
-    
 
- // ========================================
- // 24. APRENDER GOLPE ESPECIAL
- // V7.4.0 - RECOMPENSA DE GODTHEUS
- // ========================================
+    // ========================================
+    // 24. APRENDER GOLPE ESPECIAL
+    // V7.4.0 - RECOMPENSA DE GODTHEUS
+    // ========================================
 
- private String nomeGolpeEspecial(Pokemon jogador) {
-     return switch (jogador.nome) {
-         case "bulbasaur", "ivysaur", "venusaur" -> "razor-leaf";
-         case "charmander", "charmeleon", "charizard" -> "flamethrower";
-         case "squirtle", "wartortle", "blastoise" -> "water-pulse";
-         default -> null;
-     };
- }
+    private String nomeGolpeEspecial(Pokemon jogador) {
+        return switch (jogador.nome) {
+            case "bulbasaur", "ivysaur", "venusaur" -> "razor-leaf";
+            case "charmander", "charmeleon", "charizard" -> "flamethrower";
+            case "squirtle", "wartortle", "blastoise" -> "water-pulse";
+            default -> null;
+        };
+    }
 
- private String aprenderGolpeEspecial(Pokemon jogador, Golpe golpe) {
-     if (golpe == null || jogador.getGolpes().size() < 3) return "";
-     Golpe anterior = jogador.getGolpes().get(2);
-     if (!jogador.substituirGolpe(2, golpe)) return "";
-     return "\n" + jogador.nome + " esqueceu " + anterior.nome
-             + " e aprendeu " + golpe.nome + "!";
- }
+    private String aprenderGolpeEspecial(Pokemon jogador, Golpe golpe) {
+        if (golpe == null || jogador.getGolpes().size() < 3) return "";
+        Golpe anterior = jogador.getGolpes().get(2);
+        if (!jogador.substituirGolpe(2, golpe)) return "";
+        return "\n" + jogador.nome + " esqueceu " + anterior.nome
+                + " e aprendeu " + golpe.nome + "!";
+    }
 
-//========================================
-//25. SISTEMA DE EVOLUÇÃO UNIVERSAL
-//V7.5.0
-//========================================
+    // ========================================
+    // 25. SISTEMA DE EVOLUÇÃO UNIVERSAL
+    // V7.5.0
+    // ========================================
 
-//========================================
-//25.1 - VERIFICAR EVOLUÇÕES DA EQUIPE
-//========================================
+    // ========================================
+    // 25.1 - VERIFICAR EVOLUÇÕES DA EQUIPE
+    // ========================================
 
-private void verificarEvolucoesEquipe() {
+    private void verificarEvolucoesEquipe() {
 
-  filaEvolucoes.clear();
+        filaEvolucoes.clear();
 
-  System.out.println("====================");
-  System.out.println("VERIFICANDO EVOLUCOES");
-  System.out.println("====================");
+        System.out.println("====================");
+        System.out.println("VERIFICANDO EVOLUCOES");
+        System.out.println("====================");
 
-  for (Pokemon pokemon :
-       equipePokemon.getEquipe()) {
+        for (Pokemon pokemon :
+             equipePokemon.getEquipe()) {
 
-      pokemon.evolucaoPendente =
-          pokemon.podeEvoluir();
+            pokemon.evolucaoPendente =
+                pokemon.podeEvoluir();
 
-      if (pokemon.evolucaoPendente) {
+            if (pokemon.evolucaoPendente) {
 
-          pokemon.evolucaoAutomatica = false;
+                pokemon.evolucaoAutomatica = false;
 
-          filaEvolucoes.offer(pokemon);
+                filaEvolucoes.offer(pokemon);
 
-          System.out.println(
-              pokemon.nome
-              + " | Nv. " + pokemon.nivel
-              + " | Evolucao: "
-              + pokemon.getProximaEvolucao()
-          );
+                System.out.println(
+                    pokemon.nome
+                    + " | Nv. " + pokemon.nivel
+                    + " | Evolucao: "
+                    + pokemon.getProximaEvolucao()
+                );
 
-      } else {
+            } else {
 
-          pokemon.evolucaoAutomatica = true;
-      }
-  }
+                pokemon.evolucaoAutomatica = true;
+            }
+        }
 
-  System.out.println(
-      "Pokemons aguardando evolucao: "
-      + filaEvolucoes.size()
-  );
+        System.out.println(
+            "Pokemons aguardando evolucao: "
+            + filaEvolucoes.size()
+        );
 
-  System.out.println("====================");
-}
+        System.out.println("====================");
+    }
 
-//========================================
-//25.2 - INICIAR PRÓXIMA EVOLUÇÃO
-//========================================
+    // ========================================
+    // 25.2 - INICIAR PRÓXIMA EVOLUÇÃO
+    // ========================================
 
-private void iniciarProximaEvolucao() {
+    private void iniciarProximaEvolucao() {
 
-  if (telaEvolucao.ativo ||
-      telaGameOver.ativo ||
-      telaBatalha.ativo ||
-      telaBatalha.batalha != null) {
+        if (telaEvolucao.ativo ||
+            telaGameOver.ativo ||
+            telaBatalha.ativo ||
+            telaBatalha.batalha != null) {
 
-      return;
-  }
+            return;
+        }
 
-  while (!filaEvolucoes.isEmpty()) {
+        while (!filaEvolucoes.isEmpty()) {
 
-      Pokemon pokemon =
-          filaEvolucoes.poll();
+            Pokemon pokemon =
+                filaEvolucoes.poll();
 
-      if (!pokemon.podeEvoluir()) {
+            if (!pokemon.podeEvoluir()) {
 
-          pokemon.evolucaoPendente = false;
+                pokemon.evolucaoPendente = false;
 
-          pokemon.evolucaoAutomatica = true;
+                pokemon.evolucaoAutomatica = true;
 
-          continue;
-      }
+                continue;
+            }
 
-      limparComandos();
+            limparComandos();
 
-      telaEvolucao.iniciar(pokemon);
+            telaEvolucao.iniciar(pokemon);
 
-      if (telaEvolucao.ativo) {
+            if (telaEvolucao.ativo) {
 
-          return;
-      }
-  }
-}
+                return;
+            }
+        }
+    }
 
+    // ========================================
+    // 26. SISTEMA DE ENCONTROS SELVAGENS
+    // ========================================
 
-//========================================
-//26. SISTEMA DE ENCONTROS SELVAGENS
-//========================================
+    // ========================================
+    // 26.1 - VERIFICAR ENCONTRO
+    // ========================================
 
-//========================================
-//26.1 - VERIFICAR ENCONTRO
-//========================================
+    private boolean verificarEncontroSelvagem(
+            int deslocamentoX,
+            int deslocamentoY) {
 
-private boolean verificarEncontroSelvagem(
-     int deslocamentoX,
-     int deslocamentoY) {
+        if (telaBatalha.ativo ||
+            telaBatalha.batalha != null ||
+            telaEvolucao.ativo ||
+            telaGameOver.ativo ||
+            dialogo.ativo ||
+            menuPokemon.ativo ||
+            estaCarregando()) {
 
- if (telaBatalha.ativo ||
-     telaBatalha.batalha != null ||
-     telaEvolucao.ativo ||
-     telaGameOver.ativo ||
-     dialogo.ativo ||
-     menuPokemon.ativo ||
-     estaCarregando()) {
+            return false;
+        }
 
-     return false;
- }
+        // Obter área de colisão de Felipe
 
- // Obter área de colisão de Felipe
+        Rectangle areaJogador = new Rectangle(
 
- Rectangle areaJogador = new Rectangle(
+            player.worldX + player.solidArea.x,
 
-     player.worldX + player.solidArea.x,
+            player.worldY + player.solidArea.y,
 
-     player.worldY + player.solidArea.y,
+            player.solidArea.width,
 
-     player.solidArea.width,
+            player.solidArea.height
+        );
 
-     player.solidArea.height
- );
+        // Verificar se ocorreu um encontro
 
- // Verificar se ocorreu um encontro
+        boolean encontro =
+            gerenciadorEncontros.verificarEncontro(
 
- boolean encontro =
-     gerenciadorEncontros.verificarEncontro(
+                mapaAtual,
 
-         mapaAtual,
+                areaJogador,
 
-         areaJogador,
+                deslocamentoX,
 
-         deslocamentoX,
+                deslocamentoY
+            );
 
-         deslocamentoY
-     );
+        if (!encontro) {
 
- if (!encontro) {
+            return false;
+        }
 
-     return false;
- }
+        return iniciarCarregamentoSelvagem();
+    }
 
- return iniciarCarregamentoSelvagem();
-}
+    // ========================================
+    // 26.2 - INICIAR CARREGAMENTO SELVAGEM
+    // ========================================
 
+    private boolean iniciarCarregamentoSelvagem() {
 
-//========================================
-//26.2 - INICIAR CARREGAMENTO SELVAGEM
-//========================================
+        Pokemon jogador =
+            equipePokemon.getPokemonAtivo();
 
-private boolean iniciarCarregamentoSelvagem() {
+        if (jogador == null) {
 
- Pokemon jogador =
-     equipePokemon.getPokemonAtivo();
+            return false;
+        }
 
- if (jogador == null) {
+        // Verificar Pokémon disponível
 
-     return false;
- }
+        if (jogador.estaDerrotado()) {
 
- // Verificar Pokémon disponível
+            int indice =
+                equipePokemon.buscarProximoDisponivel();
 
- if (jogador.estaDerrotado()) {
+            if (indice == -1) {
 
-     int indice =
-         equipePokemon.buscarProximoDisponivel();
+                return false;
+            }
 
-     if (indice == -1) {
+            if (!equipePokemon.trocarPokemon(indice)) {
 
-         return false;
-     }
+                return false;
+            }
+        }
 
-     if (!equipePokemon.trocarPokemon(indice)) {
+        carregar("Encontro selvagem", gerenciadorEncontros::gerarPokemonSelvagem, adversario -> {
+            chefeEmBatalha = null;
+            chefePendente = null;
+            telaBatalha.iniciarSelvagem(equipePokemon, adversario, inventario);
+            batalhaSelvagem = true;
+        }, () -> {
+            gerenciadorEncontros.protegerAposBatalha();
+            dialogo.abrir("Encontro selvagem",
+                    "Não foi possível carregar o Pokémon.\nVerifique a conexão.");
+        });
+        return true;
+    }
 
-         return false;
-     }
- }
+    // ========================================
+    // 26.4 - PROCESSAR RESULTADO SELVAGEM
+    // ========================================
 
- carregar("Encontro selvagem", gerenciadorEncontros::gerarPokemonSelvagem, adversario -> {
-     chefeEmBatalha = null;
-     chefePendente = null;
-     telaBatalha.iniciarSelvagem(equipePokemon, adversario, inventario);
-     batalhaSelvagem = true;
- }, () -> {
-     gerenciadorEncontros.protegerAposBatalha();
-     dialogo.abrir("Encontro selvagem",
-             "Não foi possível carregar o Pokémon.\nVerifique a conexão.");
- });
- return true;
-}
+    private void processarResultadoSelvagem(
+            boolean venceu,
+            boolean fugiu,
+            boolean capturado) {
 
-//========================================
-//26.4 - PROCESSAR RESULTADO SELVAGEM
-//========================================
+        batalhaSelvagem = false;
 
-private void processarResultadoSelvagem(
-     boolean venceu,
-     boolean fugiu,
-     boolean capturado) {
+        // Proteção de três passos
 
- batalhaSelvagem = false;
+        gerenciadorEncontros.protegerAposBatalha();
 
- // Proteção de três passos
+        // ====================================
+        // CAPTURA BEM-SUCEDIDA
+        // ====================================
 
- gerenciadorEncontros.protegerAposBatalha();
+        if (capturado) {
 
- // ====================================
- // CAPTURA BEM-SUCEDIDA
- // ====================================
+            Pokemon novoPokemon =
+                telaBatalha.batalha.adversario;
 
- if (capturado) {
+            System.out.println("====================");
+            System.out.println("CAPTURA SELVAGEM CONCLUIDA");
+            System.out.println("====================");
 
-     Pokemon novoPokemon =
-         telaBatalha.batalha.adversario;
+            System.out.println(
+                "Pokemon capturado: "
+                + novoPokemon.nome
+            );
 
-     System.out.println("====================");
-     System.out.println("CAPTURA SELVAGEM CONCLUIDA");
-     System.out.println("====================");
+            System.out.println(
+                "Nivel: " + novoPokemon.nivel
+            );
 
-     System.out.println(
-         "Pokemon capturado: "
-         + novoPokemon.nome
-     );
+            System.out.println(
+                "Raridade: "
+                + novoPokemon.getRaridade()
+            );
 
-     System.out.println(
-         "Nivel: " + novoPokemon.nivel
-     );
+            System.out.println(
+                "Equipe: "
+                + equipePokemon.getQuantidade()
+                + "/" + EquipePokemon.LIMITE_EQUIPE
+            );
 
-     System.out.println(
-         "Raridade: "
-         + novoPokemon.getRaridade()
-     );
+            System.out.println(
+                "Pokebolas restantes: "
+                + inventario.getPokebolas()
+            );
 
-     System.out.println(
-         "Equipe: "
-         + equipePokemon.getQuantidade()
-         + "/" + EquipePokemon.LIMITE_EQUIPE
-     );
+            System.out.println(
+                "Felipe retornou ao mapa!"
+            );
 
-     System.out.println(
-         "Pokebolas restantes: "
-         + inventario.getPokebolas()
-     );
+            System.out.println("====================");
 
-     System.out.println(
-         "Felipe retornou ao mapa!"
-     );
+        // ====================================
+        // FUGA BEM-SUCEDIDA
+        // ====================================
 
-     System.out.println("====================");
+        } else if (fugiu) {
 
- // ====================================
- // FUGA BEM-SUCEDIDA
- // ====================================
+            System.out.println("====================");
+            System.out.println("FUGA SELVAGEM CONCLUIDA");
+            System.out.println("====================");
 
- } else if (fugiu) {
+            System.out.println(
+                "Felipe retornou ao mapa!"
+            );
 
-     System.out.println("====================");
-     System.out.println("FUGA SELVAGEM CONCLUIDA");
-     System.out.println("====================");
+            System.out.println(
+                "Nenhuma experiencia recebida."
+            );
 
-     System.out.println(
-         "Felipe retornou ao mapa!"
-     );
+        // ====================================
+        // VITÓRIA
+        // ====================================
 
-     System.out.println(
-         "Nenhuma experiencia recebida."
-     );
+        } else if (venceu) {
 
- // ====================================
- // VITÓRIA
- // ====================================
+            System.out.println(
+                "Vitoria contra Pokemon selvagem!"
+            );
 
- } else if (venceu) {
+        // ====================================
+        // DERROTA
+        // ====================================
 
-     System.out.println(
-         "Vitoria contra Pokemon selvagem!"
-     );
+        } else {
 
- // ====================================
- // DERROTA
- // ====================================
+            System.out.println(
+                "Derrota contra Pokemon selvagem!"
+            );
 
- } else {
+            if (equipePokemon.todosDerrotados()) {
 
-     System.out.println(
-         "Derrota contra Pokemon selvagem!"
-     );
+                equipePokemon.recuperarEquipe();
 
-     if (equipePokemon.todosDerrotados()) {
+                player.setDefaultValues();
 
-         equipePokemon.recuperarEquipe();
+                tileM.updateCamera();
 
-         player.setDefaultValues();
+                dialogo.abrir(
+                    "Recuperacao",
+                    "Sua equipe ficou sem energia!\n"
+                    + "Seus Pokemon foram recuperados."
+                );
+            }
+        }
 
-         tileM.updateCamera();
+        limparComandos();
+    }
 
-         dialogo.abrir(
-             "Recuperacao",
-             "Sua equipe ficou sem energia!\n"
-             + "Seus Pokemon foram recuperados."
-         );
-     }
- }
+    // ========================================
+    // 27. SISTEMA DE MOCHILA
+    // V7.9.0
+    // ========================================
 
- limparComandos();
-}
+    // ========================================
+    // 27.2 - VERIFICAR SE PODE ABRIR MOCHILA
+    // ========================================
 
+    public boolean podeAbrirMochila() {
 
-//========================================
-//27. SISTEMA DE MOCHILA
-//V7.9.0
-//========================================
+        return !campanha.jogoEncerrado()
+            && !telaGameOver.ativo
+            && !reiniciarSolicitado
+            && !telaBatalha.ativo
+            && telaBatalha.batalha == null
+            && !telaEvolucao.ativo
+            && filaEvolucoes.isEmpty()
+            && !dialogo.ativo
+            && !menuPokemon.ativo
+            && selecaoPokemon != null
+            && !selecaoPokemon.ativo
+            && !estaCarregando();
+    }
 
-//========================================
-//27.2 - VERIFICAR SE PODE ABRIR MOCHILA
-//========================================
+    // ========================================
+    // 27.3 - ABRIR OU FECHAR MOCHILA
+    // ========================================
 
-public boolean podeAbrirMochila() {
+    public void alternarMochila() {
 
- return !campanha.jogoEncerrado()
-     && !telaGameOver.ativo
-     && !reiniciarSolicitado
-     && !telaBatalha.ativo
-     && telaBatalha.batalha == null
-     && !telaEvolucao.ativo
-     && filaEvolucoes.isEmpty()
-     && !dialogo.ativo
-     && !menuPokemon.ativo
-     && selecaoPokemon != null
-     && !selecaoPokemon.ativo
-     && !estaCarregando();
-}
+        if (menuMochila.ativo) {
 
-//========================================
-//27.3 - ABRIR OU FECHAR MOCHILA
-//========================================
+            fecharMochila();
 
-public void alternarMochila() {
+            return;
+        }
 
- if (menuMochila.ativo) {
+        if (!podeAbrirMochila()) {
 
-     fecharMochila();
+            return;
+        }
 
-     return;
- }
+        limparComandos();
 
- if (!podeAbrirMochila()) {
+        menuMochila.abrir();
+    }
 
-     return;
- }
+    // ========================================
+    // 27.4 - FECHAR MOCHILA
+    // ========================================
 
- limparComandos();
+    public void fecharMochila() {
 
- menuMochila.abrir();
-}
+        menuMochila.fechar();
 
-//========================================
-//27.4 - FECHAR MOCHILA
-//========================================
-
-public void fecharMochila() {
-
- menuMochila.fechar();
-
- limparComandos();
-}
+        limparComandos();
+    }
 }
