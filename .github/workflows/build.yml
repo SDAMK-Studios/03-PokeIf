@@ -1,3 +1,4 @@
+
 name: Build PokeIF
 
 on:
@@ -37,7 +38,9 @@ jobs:
         run: |
           mkdir -p bin package
           find src -name "*.java" > sources.txt
-          javac --release 21 -encoding UTF-8 -cp lib/gson-2.13.2.jar -d bin @sources.txt
+          javac --release 21 -encoding UTF-8 \
+            -cp lib/gson-2.13.2.jar \
+            -d bin @sources.txt
 
       - name: Gerar JAR
         run: |
@@ -46,11 +49,14 @@ jobs:
           jar cfm package/PokeIF.jar manifest.mf -C bin .
           cp lib/gson-2.13.2.jar package/
 
-           - name: Configurar WiX
+      - name: Verificar WiX no Windows
         if: runner.os == 'Windows'
-        shell: powershell
+        shell: pwsh
         run: |
-          echo "C:\Program Files (x86)\WiX Toolset v3.14\bin" >> $env:GITHUB_PATH
+          $wix = Get-Command candle.exe -ErrorAction SilentlyContinue
+          if (-not $wix) {
+            choco install wixtoolset -y --no-progress
+          }
 
       - name: Gerar instalador Windows
         if: runner.os == 'Windows'
@@ -68,7 +74,9 @@ jobs:
 
       - name: Configurar Ubuntu
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y fakeroot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot
 
       - name: Gerar instalador Ubuntu
         if: runner.os == 'Linux'
